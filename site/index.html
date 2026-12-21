@@ -4,16 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI가 권한 책, 우리 아이들이 빌린 책</title>
-<meta name="description" content="AI 여섯 곳이 이번 주 권한 어린이 책과, 우리 지역 또래가 지난 30일 도서관에서 실제로 많이 빌린 책을 나란히 봅니다.">
+<meta name="description" content="우리 지역 또래가 지난 30일 도서관에서 많이 빌렸는데 AI는 말하지 않은 책을 찾아, 빌릴 책 쪽지로 담아 갑니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리 동네 아이들이 많이 빌린 책, AI는 알고 있을까?">
+<meta property="og:description" content="AI 여섯 곳의 추천과 우리 지역 또래의 도서관 대출을 견줘, 빌릴 책을 쪽지로 담아 갑니다.">
+<meta property="og:url" content="https://babymir.github.io/ai-book-vs-library/">
+<meta property="og:image" content="https://babymir.github.io/ai-book-vs-library/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <p class="brand">AI가 권한 책, 우리 아이들이 빌린 책</p>
-  <h1 id="finding">AI가 권한 책과<br>우리 아이들이 빌린 책</h1>
-  <p class="lead" id="findingSub"></p>
-  <p class="for">방학 책 고르는 부모님께. AI에게 받은 추천 목록을 우리 동네 또래가 실제로 빌린 책과 견줘 보고, 책을 눌러 가진 도서관을 찾아보세요.</p>
+  <h1 id="finding">우리 동네 아이들이 많이 빌린 책,<br>AI는 알고 있을까요</h1>
+  <dl class="nowhere">
+    <div><dt>지금은</dt><dd>방학에 읽힐 책을 AI에게 물어도, 우리 동네 또래가 정말 읽는 책인지는 한 권씩 찾아봐야 합니다.</dd></div>
+    <div><dt>여기서는</dt><dd>또래가 많이 빌렸는데 AI가 말하지 않은 책부터 보고, 빌릴 책을 쪽지에 담아 도서관에 갑니다.</dd></div>
+  </dl>
 </header>
 
 <main>
@@ -22,54 +33,73 @@
     <label class="region">사는 곳
       <select id="regionSelect" aria-label="사는 곳"></select>
     </label>
+    <a class="note-link" id="noteLink" href="#note" hidden></a>
   </section>
 
-  <p id="status" class="status" role="status">자료를 불러오는 중입니다…</p>
+  <div id="status" class="status" role="status">자료를 불러오는 중입니다…</div>
+  <p id="regionWarn" class="warn" hidden></p>
 
-  <section id="headline" class="headline" hidden></section>
+  <section id="picksSection" class="picks-section" hidden>
+    <h2 id="picksTitle"></h2>
+    <p class="sub" id="picksSub"></p>
+    <ol id="picks" class="picks"></ol>
+  </section>
 
-  <section id="yearsSection" class="years-section" hidden>
-    <h2>AI가 권한 책은 언제 나온 책일까</h2>
-    <p class="sub" id="yearsSub"></p>
-    <div id="years" class="years"></div>
-    <p class="sub" id="sourcesLine"></p>
+  <section id="note" class="note" hidden>
+    <h2>빌릴 책 쪽지</h2>
+    <p class="sub" id="noteSub"></p>
+    <ul id="noteList"></ul>
+    <div class="note-actions">
+      <button id="noteSend" class="primary">쪽지 보내기</button>
+      <button id="noteClear" class="more">비우기</button>
+      <span id="noteMsg" class="sub" role="status"></span>
+    </div>
   </section>
 
   <section id="lists" class="lists" hidden>
     <div class="col">
-      <h2 id="loanTitle">우리 지역 아이들이 많이 빌린 책</h2>
+      <h2 id="loanTitle"></h2>
       <p class="sub" id="loanSub"></p>
-      <p id="smallWarn" class="warn" hidden></p>
       <ol id="loanList" class="booklist"></ol>
     </div>
     <div class="col">
       <h2>AI가 이번 주 권한 책</h2>
       <p class="sub" id="aiSub"></p>
       <ol id="aiList" class="booklist"></ol>
-      <button id="moreAi" class="more" hidden>더 보기</button>
+      <button id="moreAi" class="more" hidden></button>
     </div>
   </section>
 
-  <section class="share" id="shareSection" hidden>
-    <button id="shareBtn" class="primary">이 비교 보내기</button>
-    <span id="shareMsg" class="sub"></span>
+  <section id="yearsSection" class="years-section" hidden>
+    <h2 id="yearsTitle"></h2>
+    <p class="sub" id="yearsSub"></p>
+    <div id="years" class="years"></div>
+    <details class="notes">
+      <summary>AI 서비스마다 나눠 보기</summary>
+      <div id="yearsByAi" class="years"></div>
+      <p class="sub" id="sourcesLine"></p>
+    </details>
   </section>
 </main>
 
-<footer class="foot" id="foot">
+<footer class="foot">
   <p><b>출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></b> (AI 답변 측정) · <a href="https://www.data4library.kr" target="_blank" rel="noopener">도서관 정보나루</a> (공공도서관 대출 기록)</p>
   <p id="footMeta"></p>
   <p>AI 추천은 그 주 AI 답에 이름이 나온 책이며, 책의 품질이나 판매 순위가 아닙니다.</p>
   <details class="notes">
     <summary>어떻게 셌나요</summary>
     <ul>
-      <li>대출 순위는 정보나루에 참여한 공공도서관 기록이고, 나이는 빌린 사람의 나이입니다. 많이 빌린 책이 꼭 좋은 책은 아니고, 고전은 집에 있어 덜 빌릴 수 있습니다.</li>
-      <li>같은 시리즈 여러 권은 한 줄로 묶어 대출 건수를 더했습니다. AI 답에는 ISBN이 없어 책 이름으로 맞췄으므로 드물게 틀릴 수 있습니다.</li>
-      <li>나온 해는 정보나루에 등록된 판 가운데 가장 이른 해입니다. 표지는 정보나루가 알려 준 주소에서 불러옵니다.</li>
+      <li>대출 순위와 건수는 정보나루 인기대출 200권에 적힌 값 그대로입니다. 같은 시리즈는 가장 많이 빌린 권 한 줄만 보여 주며, 여러 권의 건수를 더하지 않습니다.</li>
+      <li>나이는 책을 빌린 회원증의 나이입니다. 부모 회원증으로 빌린 책은 들어 있지 않습니다. 고전은 집에 있어 덜 빌릴 수도 있습니다.</li>
+      <li>어른·청소년 책과 학습 문제집은 왼쪽 목록에서 뺐습니다.</li>
+      <li>AI 답에는 책 번호(ISBN)가 없어 책 이름과 지은이로 맞추고, 헷갈리는 책은 사람이 확인했습니다. 어느 책인지 알 수 없으면 잇지 않았습니다.</li>
+      <li>나온 해는 양쪽 모두 '도서관에서 가장 많이 빌린 판'이 나온 해입니다. 옛 책의 새 판이면 실제로 처음 나온 해보다 늦습니다.</li>
+      <li>표지는 정보나루가 알려 준 주소에서 불러옵니다.</li>
     </ul>
   </details>
-  <p class="sub">방학 동안 아이에게 권해 줄 책을 찾다가 만들었습니다. 개인 참가작 · 코드 <a id="repoLink" href="#" target="_blank" rel="noopener">GitHub</a></p>
+  <p class="sub">방학 동안 아이에게 권해 줄 책을 찾다가 만들었습니다. 개인 참가작 · 코드 <a href="https://github.com/babymir/ai-book-vs-library" target="_blank" rel="noopener">GitHub</a></p>
 </footer>
+<script src="note.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
