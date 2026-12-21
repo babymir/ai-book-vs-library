@@ -1,54 +1,64 @@
-"""책 제목 맞추기. GenRank에는 책 이름만 있고 ISBN이 없어서 제목으로 맞춘다."""
+"""책 제목 다듬기와 시리즈 가르기."""
 from __future__ import annotations
 
 import re
 
 import config
 
-_SERIES_WORDS = ("시리즈", "세트", "전집")
-
 
 def normalize(title: str) -> str:
-    """'겨울 이불 :안녕달 그림책' → '겨울이불', '《강아지 똥》' → '강아지똥', '마법천자문 12' → '마법천자문'."""
-    t = title.replace("《", "").replace("》", "").replace("「", "").replace("」", "")
-    t = re.sub(r"^\(([^)]*)\)\s*", r"\1 ", t.strip())  # 앞머리 괄호는 글자만 남김: '(흔한 남매) 세계사 탐험'
+    """'겨울 이불 :안녕달 그림책' → '겨울이불', '《강아지 똥》' → '강아지똥', '흔한남매 과학 탐험대 3 : 인체' → '흔한남매과학탐험대'."""
+    t = re.sub(r"[《》「」『』]", "", title).strip()
+    t = re.sub(r"^\(([^)]*)\)\s*", r"\1 ", t)  # 앞머리 괄호는 글자만 남김: '(정승제의) 수학 대모험'
     t = re.split(r"\s[:=\-–]|[:(（\[]", t)[0]  # 부제·괄호 설명 떼기
-    for w in _SERIES_WORDS:
-        t = t.replace(w, "")
-    t = re.sub(r"[^0-9a-zA-Z가-힣]", "", t)
-    t = re.sub(r"\d+권?$", "", t)  # 권 번호
-    return t.lower()
-
-
-def same_book(a: str, b: str) -> bool:
-    """정규화한 두 제목이 같은 책(또는 같은 시리즈)인가."""
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    short, long_ = sorted((a, b), key=len)
-    if len(short) >= 4 and long_.startswith(short):
-        return True  # 흔한남매 / 흔한남매과학탐험대
-    return len(short) >= 5 and short in long_  # 100층짜리집 / 늪100층짜리집
+    t = re.sub(r"시리즈|전집", "", t)
+    t = re.sub(r"[^0-9a-zA-Z가-힣ㄱ-ㅎ]", "", t)
+    return re.sub(r"(?<=\D)\d+권?$", "", t).lower()  # 끝의 권 번호
 
 
 def search_title(name: str) -> str:
-    """도서관 검색어: 괄호 설명·'시리즈' 같은 말을 뺀 책 이름."""
-    t = re.sub(r"\([^)]*\)", "", name.replace("《", "").replace("》", "")).split(":")[0]
-    for w in _SERIES_WORDS:
-        t = t.replace(w, "")
-    return re.sub(r"\s+", " ", t).strip()
+    """도서관 검색어: 괄호 설명·'시리즈'를 뺀 책 이름."""
+    t = re.sub(r"\([^)]*\)|[《》]", "", name).split(":")[0]
+    return re.sub(r"\s+", " ", re.sub(r"시리즈|전집", "", t)).strip()
 
 
-def canonical_keys(keys: list[str]) -> dict[str, str]:
-    """같은 시리즈 제목들을 가장 짧은 제목 하나로: 늪100층짜리집·지하100층짜리집 → 100층짜리집."""
-    return {k: min((x for x in keys if same_book(x, k)), key=len) for k in keys}
+def series_key(title: str, authors: str) -> str:
+    """같은 시리즈면 같은 값. config.SERIES에 적은 것만 묶고, 나머지는 제목이 같은 권끼리만 묶는다."""
+    key = normalize(title)
+    for name, pattern, author in config.SERIES:
+        if re.search(pattern, key) and author in (authors or ""):
+            return f"시리즈:{name}"
+    return key
 
 
-def is_children_book(title: str) -> bool:
-    return not any(w in title for w in config.NOT_CHILDREN_WORDS)
+def series_name(key: str) -> str | None:
+    return key.split(":", 1)[1] if key.startswith("시리즈:") else None
+
+
+def author_names(authors: str) -> set[str]:
+    """'글: 권정생 ;그림: 정승각' → {'권정생', '정승각'}."""
+    words = re.findall(r"[가-힣]{2,}|[A-Za-z]{3,}", authors or "")
+    return {w for w in words if w not in config.AUTHOR_ROLE_WORDS}
+
+
+def short_author(authors: str) -> str:
+    """화면용 지은이: 첫 사람만, 역할 말은 뗀다."""
+    first = re.split(r"[;,|]", authors or "")[0]
+    first = re.sub(r"\([^)]*\)|\[|\]", "", first)
+    first = re.sub(r"^\s*(지은이|글쓴이|글·그림|글·그린이|원작|글|그림|저자)\s*:?\s*", "", first)
+    first = re.sub(r"\s+그림과.*$", "", first)
+    return re.sub(r"\s*(글·그림|동화|지음|글|그림|지은이|원작|저)\s*$", "", first).strip(" :")
+
+
+def is_children_book(doc: dict) -> bool:
+    """ISBN 부가기호 첫 자리로 어른(0)·청소년(4) 책을 빼고, 학습 문제집은 낱말로 뺀다."""
+    if (doc.get("addition_symbol") or "")[:1] in config.NOT_CHILDREN_SYMBOLS:
+        return False
+    return not any(w in doc["bookname"] for w in config.NOT_CHILDREN_WORDS)
 
 
 def clean_display(title: str) -> str:
-    """화면용 제목: 공백 정리, 부제는 남긴다."""
-    return re.sub(r"\s+", " ", title.replace(" :", ": ")).strip()
+    """화면용 제목: 부제·앞 괄호를 정리한다. '당근 할머니 :안녕달 그림책' → '당근 할머니'."""
+    t = re.sub(r"^\(([^)]*)\)\s*", r"\1 ", title.strip())
+    t = re.split(r"\s*:|\s=|\s-\s", t)[0]
+    return re.sub(r"\s+", " ", t).strip()
