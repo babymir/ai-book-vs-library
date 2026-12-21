@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI가 권한 책, 우리 아이들이 빌린 책</title>
+<meta name="description" content="AI 여섯 곳이 이번 주 권한 어린이 책과, 우리 지역 또래가 지난 30일 도서관에서 실제로 많이 빌린 책을 나란히 봅니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand">AI가 권한 책, 우리 아이들이 빌린 책</p>
+  <h1 id="finding">AI가 권한 책과<br>우리 아이들이 빌린 책</h1>
+  <p class="lead" id="findingSub"></p>
+  <p class="for">방학 책 고르는 부모님께. AI에게 받은 추천 목록을 우리 동네 또래가 실제로 빌린 책과 견줘 보고, 책을 눌러 가진 도서관을 찾아보세요.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="고르기">
+    <div class="seg" role="radiogroup" aria-label="아이 나이" id="ageButtons"></div>
+    <label class="region">사는 곳
+      <select id="regionSelect" aria-label="사는 곳"></select>
+    </label>
+  </section>
+
+  <p id="status" class="status" role="status">자료를 불러오는 중입니다…</p>
+
+  <section id="headline" class="headline" hidden></section>
+
+  <section id="yearsSection" class="years-section" hidden>
+    <h2>AI가 권한 책은 언제 나온 책일까</h2>
+    <p class="sub" id="yearsSub"></p>
+    <div id="years" class="years"></div>
+    <p class="sub" id="sourcesLine"></p>
+  </section>
+
+  <section id="lists" class="lists" hidden>
+    <div class="col">
+      <h2 id="loanTitle">우리 지역 아이들이 많이 빌린 책</h2>
+      <p class="sub" id="loanSub"></p>
+      <p id="smallWarn" class="warn" hidden></p>
+      <ol id="loanList" class="booklist"></ol>
+    </div>
+    <div class="col">
+      <h2>AI가 이번 주 권한 책</h2>
+      <p class="sub" id="aiSub"></p>
+      <ol id="aiList" class="booklist"></ol>
+      <button id="moreAi" class="more" hidden>더 보기</button>
+    </div>
+  </section>
+
+  <section class="share" id="shareSection" hidden>
+    <button id="shareBtn" class="primary">이 비교 보내기</button>
+    <span id="shareMsg" class="sub"></span>
+  </section>
+</main>
+
+<footer class="foot" id="foot">
+  <p><b>출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></b> (AI 답변 측정) · <a href="https://www.data4library.kr" target="_blank" rel="noopener">도서관 정보나루</a> (공공도서관 대출 기록)</p>
+  <p id="footMeta"></p>
+  <p>AI 추천은 그 주 AI 답에 이름이 나온 책이며, 책의 품질이나 판매 순위가 아닙니다.</p>
+  <details class="notes">
+    <summary>어떻게 셌나요</summary>
+    <ul>
+      <li>대출 순위는 정보나루에 참여한 공공도서관 기록이고, 나이는 빌린 사람의 나이입니다. 많이 빌린 책이 꼭 좋은 책은 아니고, 고전은 집에 있어 덜 빌릴 수 있습니다.</li>
+      <li>같은 시리즈 여러 권은 한 줄로 묶어 대출 건수를 더했습니다. AI 답에는 ISBN이 없어 책 이름으로 맞췄으므로 드물게 틀릴 수 있습니다.</li>
+      <li>나온 해는 정보나루에 등록된 판 가운데 가장 이른 해입니다. 표지는 정보나루가 알려 준 주소에서 불러옵니다.</li>
+    </ul>
+  </details>
+  <p class="sub">방학 동안 아이에게 권해 줄 책을 찾다가 만들었습니다. 개인 참가작 · 코드 <a id="repoLink" href="#" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
