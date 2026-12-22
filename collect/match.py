@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from clients import library
-from titles import author_names, clean_display, normalize, search_title, series_key, short_author
+from titles import author_names, clean_display, normalize, search_title, short_author, sister_key
 
 FIXES = json.loads((Path(__file__).parent / "fixes.json").read_text())
 CONTEXT_BEFORE, CONTEXT_AFTER = 60, 90  # AI 답에서 책 이름 앞뒤로 지은이를 찾을 글자 수
@@ -53,6 +53,7 @@ def resolve(book: dict, answers: list[str], pool: list[dict], search: bool = Tru
     near = context(book["name"], answers)
     docs = candidates(book["name"], fix, pool, search)
     if not docs:
+        book["group"] = sister_key(book["name"], near)
         return "없음"
     named = [d for d in docs if any(n in near for n in author_names(d.get("authors", "")))]
     kinds = {short_author(d.get("authors", "")) for d in docs}
@@ -65,8 +66,8 @@ def resolve(book: dict, answers: list[str], pool: list[dict], search: bool = Tru
     book.update(found=True, author=short_author(top.get("authors", "")),
                 authors=top.get("authors", ""), url=top.get("bookDtlUrl", ""), image=with_image.get("bookImageURL", ""),
                 class_no=top.get("class_no", ""), library_title=clean_display(top["bookname"]))
-    book["name_only"] = not (named or fix)  # AI 답에 지은이가 없어 책 이름으로만 이음
-    book["group"] = series_key(book["name"], book["authors"])
+    book["name_only"] = not (named or fix)  # AI 답에서 이 지은이를 확인하지 못해 책 이름으로만 이음
+    book["group"] = sister_key(book["name"], book["authors"])
     return status
 
 

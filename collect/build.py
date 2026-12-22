@@ -15,7 +15,7 @@ import config
 from clients import genrank, library
 from children import ChildrenBooks
 from match import FIXES, loan_rank, loans_of, resolve
-from titles import clean_display, normalize, series_key, series_name, short_author
+from titles import clean_display, normalize, series_key, series_name, short_author, sister_key
 from volumes import Volumes, name_without_number
 
 CITATION_TYPES = {
@@ -50,7 +50,6 @@ def collect_ai_books(questions: list[dict]) -> tuple[dict, dict]:
     books: dict[str, dict] = {}
     sources: dict[str, Counter] = defaultdict(Counter)
     for q in questions:
-        cells = {(c["entity_id"], c["model_id"]): c for c in q["cells_4w"]["cells"]}
         for res in q["responses"]:
             model = res["model_id"]
             for c in res.get("citations", []):
@@ -62,10 +61,8 @@ def collect_ai_books(questions: list[dict]) -> tuple[dict, dict]:
                 if not key or "skip" in FIXES.get(clean_display(e["name"].strip("《》")), {}):
                     continue
                 book = books.setdefault(key, {"key": key, "name": clean_display(e["name"].strip("《》")), "by": []})
-                cell = cells.get((e["id"], model), {})
                 book["by"].append({
-                    "model": model, "question": q["question"]["slug"], "rank": e.get("rank"),
-                    "mentions4w": cell.get("mentions"), "trials4w": cell.get("trials"),
+                    "model": model, "question": q["question"]["slug"], "rank": e.get("rank"), "week": q["week_start"],
                 })
     return books, {m: dict(c) for m, c in sources.items()}
 
@@ -84,7 +81,7 @@ def popular_loans(age: str, region: str, period: tuple[str, str]) -> list[dict]:
 
 
 def letters(text: str) -> str:
-    return re.sub(r"[^0-9a-z가-힣ㄱ-ㅎ]", "", text.lower())
+    return re.sub(r"[^0-9a-z가-힣ㄱ-ㅎ]", "", text.lower().translate(config.SAME_SOUND))
 
 
 def said_by_ai(row: dict) -> bool:
@@ -92,7 +89,7 @@ def said_by_ai(row: dict) -> bool:
     return bool(row["ai"] or row["ai_past"] or row["ai_series"] or row["ai_unsure"])
 
 
-def ai_marks(doc: dict, key: str, now: list[dict], past: list[dict], answers: list[str]) -> dict:
+def ai_marks(doc: dict, now: list[dict], past: list[dict], answers: list[str]) -> dict:
     """도서관 책 한 권을 AI가 말했는지: 이번 주(ai) / 앞선 3주(ai_past) / 같은 시리즈의 다른 책(ai_series) / 이름만 같음(ai_unsure)."""
     def models(books: list[dict]) -> list[str]:
         return sorted({b["model"] for bk in books for b in bk["by"]})
@@ -100,7 +97,8 @@ def ai_marks(doc: dict, key: str, now: list[dict], past: list[dict], answers: li
     found_now, found_past = ([b for b in books if b["found"]] for books in (now, past))
     same_now = [b for b in found_now if loan_rank(b, [doc])]
     same_past = [b for b in found_past if loan_rank(b, [doc])]
-    sibling = [] if same_now or same_past else [b for b in found_now + found_past if b["group"] == key]
+    sibling = [] if same_now or same_past else [b for b in now + past
+                                                      if b.get("group") == sister_key(doc["bookname"], doc.get("authors", ""))]
     title = letters(normalize(doc["bookname"]))
     in_text = len(title) >= 3 and any(title in a for a in answers)
     return {"ai": models(same_now), "ai_past": [m for m in models(same_past) if m not in models(same_now)],
@@ -123,7 +121,7 @@ def loan_rows(docs: list[dict], is_children: ChildrenBooks, volume: Volumes, mar
         shown.append({"rank": int(d["ranking"]), "name": name_without_number(d), "vol": volume(d),
                       "author": short_author(d.get("authors", "")), "loans": loans_of(d),
                       "class_no": d.get("class_no", ""), "url": d.get("bookDtlUrl", ""), "image": d.get("bookImageURL", ""),
-                      "series": series_name(key), "more": row["more"]} | marks(d, key))
+                      "series": series_name(key), "more": row["more"]} | marks(d))
     return shown
 
 
@@ -173,9 +171,12 @@ def main() -> None:
                 said = b["name"]
                 status = resolve(b, answers, pool, search)
                 review.append((age["label"], when, said, b.get("library_title", ""), b.get("authors", ""), status))
+        for b in books:  # 어느 AI든 이 책을 말한 주의 수
+            same = [b, found_past.get(b["key"], {"by": []})]
+            b["weeks"] = len({x["week"] for bk in same for x in bk["by"]})
         is_children, volume = ChildrenBooks(pool), Volumes(pool)
         plain_answers = [letters(t) for group in texts for t in group]
-        rows = {code: loan_rows(docs, is_children, volume, lambda d, k: ai_marks(d, k, books, past, plain_answers))
+        rows = {code: loan_rows(docs, is_children, volume, lambda d: ai_marks(d, books, past, plain_answers))
                 for code, docs in loans.items()}
         regions = {code or "all": {"name": name} | region_view(loans[code], books, rows[code])
                    for code, name in config.REGIONS.items()}

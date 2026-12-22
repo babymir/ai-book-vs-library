@@ -8,7 +8,7 @@ import config
 
 def normalize(title: str) -> str:
     """'겨울 이불 :안녕달 그림책' → '겨울이불', '《강아지 똥》' → '강아지똥', '흔한남매 과학 탐험대 3 : 인체' → '흔한남매과학탐험대'."""
-    t = re.sub(r"[《》「」『』]", "", title).strip()
+    t = re.sub(r"[《》「」『』]", "", title).strip().translate(config.SAME_SOUND)
     t = re.sub(r"^\(([^)]*)\)\s*", r"\1 ", t)  # 앞머리 괄호는 글자만 남김: '(정승제의) 수학 대모험'
     t = re.split(r"\s[:=\-–]|[:(（\[]", t)[0]  # 부제·괄호 설명 떼기
     t = re.sub(r"시리즈|전집", "", t)
@@ -31,6 +31,15 @@ def series_key(title: str, authors: str) -> str:
     return key
 
 
+def sister_key(title: str, authors: str) -> str:
+    """시리즈나 자매 책이면 같은 값(config.SISTERS)."""
+    key = normalize(title)
+    for name, pattern, author in config.SISTERS:
+        if re.search(pattern, key) and author in (authors or ""):
+            return f"자매:{name}"
+    return series_key(title, authors)
+
+
 def series_name(key: str) -> str | None:
     return key.split(":", 1)[1] if key.startswith("시리즈:") else None
 
@@ -43,11 +52,12 @@ def author_names(authors: str) -> set[str]:
 
 def short_author(authors: str) -> str:
     """화면용 지은이: 첫 사람만, 역할 말은 뗀다. '기획저자: 나민애 ; 글: …' → '나민애'."""
-    first = re.split(r"[;,|]", authors or "")[0]
+    parts = [p for p in re.split(r"[;,|]", authors or "") if re.sub(r"글|그림|지은이|[\s:·.()]", "", p)]
+    first = parts[0] if parts else ""
     first = re.sub(r"\([^)]*\)|\[|\]", "", first).split(":")[-1]
-    first = re.sub(r"^\s*(by|지은이|글쓴이|글·그림|글|저자)\s+", "", first)
+    first = re.sub(r"^\s*(by|지은이|글쓴이|글·그림|글|저자)\s+(?=\S)", "", first)
     first = re.sub(r"\s+그림과.*$", "", first)
-    return re.sub(r"\s+(글·그림|글그림|동화|지음|글|그림|지은이|원작|저|편|씀|쓰고)\.?\s*$", "", first).strip(" :·")
+    return re.sub(r"\s+(글·그림|글그림|동화|지음|글|그림|지은이|원작|저|편|씀|쓰고|시|원저|글\s*\.?\s*그림)\.?\s*$", "", first).strip(" :·")
 
 
 def clean_display(title: str) -> str:

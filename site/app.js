@@ -88,7 +88,7 @@ function aiLine(b) {
   const names = (ids) => ids.map(modelLabel).join(", ");
   if (b.ai.length) return `AI도 이번 주 말함: ${names(b.ai)}`;
   if (b.ai_past.length) return `이번 주엔 없고 앞선 3주에 말함: ${names(b.ai_past)}`;
-  if (b.ai_series.length) return `AI는 같은 시리즈의 다른 책을 말함: ${b.ai_series.map((n) => `『${n}』`).join(", ")}`;
+  if (b.ai_series.length) return `AI는 같은 시리즈나 자매 책을 말함: ${b.ai_series.map((n) => `『${n}』`).join(", ")}`;
   if (b.ai_unsure) return "AI 답에 같은 이름이 있지만 같은 책인지 확인하지 못함";
   return `${state.data.meta.weeks.length}주 동안 AI 답에 없음`;
 }
@@ -131,7 +131,7 @@ function renderWarn(region) {
 function renderPicks(age, region) {
   const picks = region.loans.filter(unsaid).slice(0, PICK_COUNT);
   $("picksTitle").textContent = `${state.data.meta.weeks.length}주 동안 AI 답에 없던, ${region.name} 또래가 많이 빌린 책`;
-  $("picksSub").textContent = `${age.label} 책을 물은 질문 ${age.questions.length}개에 AI가 ${state.data.meta.weeks.length}주 동안 내놓은 답 ${age.answers}개와 견줬습니다. 같은 시리즈가 나온 책도 뺐습니다.`;
+  $("picksSub").textContent = `${age.label} 책을 물은 질문 ${age.questions.length}개에 AI가 ${state.data.meta.weeks.length}주 동안 내놓은 답 ${age.answers}개와 견줬습니다. 같은 시리즈나 자매 책이 나온 책도 뺐습니다.`;
   $("picks").replaceChildren(...picks.map((b) => el("li", { class: "pick" }, cover(b, "pick-cover"),
     el("div", { class: "pick-body" }, bookTitle(b), el("span", { class: "m", text: b.author }),
       el("span", { class: "m", text: `${region.name} 대출 ${b.rank}위 · ${num(b.loans)}건` })), addButton(b))));
@@ -166,10 +166,8 @@ function aiRow(b, region) {
     rank ? el("span", { class: "lib", text: `${region.name} 대출 ${rank}위` })
       : b.found ? `${region.name}에서 많이 빌린 200권 밖` : "도서관 자료에서 어느 책인지 확인하지 못함",
     ` · ${aiModelsOf(b).map(modelLabel).join(", ")}`);
-  const seen = Math.max(...b.by.map((x) => x.mentions4w || 0));
-  const trials = Math.max(...b.by.map((x) => x.trials4w || 0));
-  const meta = [b.author, b.found && b.name_only && "AI 답에 지은이가 없어 책 이름으로 이음", b.said && `AI 답에는 『${b.said}』`,
-    trials && `지난 ${trials}번 측정 중 ${seen}번 나옴`].filter(Boolean).join(" · ");
+  const meta = [b.author, b.found && b.name_only && "AI 답에서 지은이를 확인하지 못해 책 이름으로 이음", b.said && `AI 답에는 『${b.said}』`,
+    `지난 ${state.data.meta.weeks.length}주 중 ${b.weeks}주에 나옴`].filter(Boolean).join(" · ");
   return el("li", { class: "book" }, el("span", { class: "rk", "aria-hidden": "true", text: "·" }), cover(b, "thumb"),
     el("div", {}, bookTitle(b), el("div", { class: "m", text: meta }), where), b.found ? addButton(b) : null);
 }
