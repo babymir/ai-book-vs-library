@@ -147,7 +147,7 @@ def main() -> None:
     result = {"meta": {"week": week, "loan_period": period, "built": dt.date.today().isoformat(),
                        "weeks": sorted([week, *past_weeks(week)]),
                        "loan_days": config.LOAN_DAYS, "loan_fetch": config.LOAN_FETCH,
-                       "citation_types": CITATION_TYPES, "genrank_url": config.GENRANK_PAGE, "genrank_books": config.GENRANK_BOOKS_PAGE},
+                       "citation_types": CITATION_TYPES, "genrank_url": config.GENRANK_PAGE},
               "models": [], "ages": []}
     review, unknown = [], []
     for age in config.AGE_GROUPS:
