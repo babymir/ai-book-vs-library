@@ -12,8 +12,10 @@ import sys
 from collections import Counter, defaultdict
 
 import config
+import pages
 from clients import genrank, library
 from children import ChildrenBooks
+from facts import missed_everywhere, one_week_only, said_by_ai, wrong_names
 from match import FIXES, loan_rank, loans_of, resolve
 from titles import clean_display, normalize, series_key, series_name, short_author, sister_key
 from volumes import Volumes, name_without_number
@@ -84,11 +86,6 @@ def letters(text: str) -> str:
     return re.sub(r"[^0-9a-z가-힣ㄱ-ㅎ]", "", text.lower().translate(config.SAME_SOUND))
 
 
-def said_by_ai(row: dict) -> bool:
-    """4주 안에 AI 답에 이 책이나 같은 시리즈, 같은 이름의 책이 나왔는지. 하나라도 있으면 '말하지 않음'으로 세지 않는다."""
-    return bool(row["ai"] or row["ai_past"] or row["ai_series"] or row["ai_unsure"])
-
-
 def ai_marks(doc: dict, now: list[dict], past: list[dict], answers: list[str]) -> dict:
     """도서관 책 한 권을 AI가 말했는지: 이번 주(ai) / 앞선 3주(ai_past) / 같은 시리즈의 다른 책(ai_series) / 이름만 같음(ai_unsure)."""
     def models(books: list[dict]) -> list[str]:
@@ -150,7 +147,7 @@ def main() -> None:
     result = {"meta": {"week": week, "loan_period": period, "built": dt.date.today().isoformat(),
                        "weeks": sorted([week, *past_weeks(week)]),
                        "loan_days": config.LOAN_DAYS, "loan_fetch": config.LOAN_FETCH,
-                       "citation_types": CITATION_TYPES, "genrank_url": config.GENRANK_PAGE},
+                       "citation_types": CITATION_TYPES, "genrank_url": config.GENRANK_PAGE, "genrank_books": config.GENRANK_BOOKS_PAGE},
               "models": [], "ages": []}
     review, unknown = [], []
     for age in config.AGE_GROUPS:
@@ -173,6 +170,7 @@ def main() -> None:
                 review.append((age["label"], when, said, b.get("library_title", ""), b.get("authors", ""), status))
         for b in books:  # 어느 AI든 이 책을 말한 주의 수
             same = [b, found_past.get(b["key"], {"by": []})]
+            b["new"] = not found_past.get(b["key"])  # 앞선 3주 답에는 없던 책
             b["weeks"] = len({x["week"] for bk in same for x in bk["by"]})
         is_children, volume = ChildrenBooks(pool), Volumes(pool)
         plain_answers = [letters(t) for group in texts for t in group]
@@ -180,6 +178,8 @@ def main() -> None:
                 for code, docs in loans.items()}
         regions = {code or "all": {"name": name} | region_view(loans[code], books, rows[code])
                    for code, name in config.REGIONS.items()}
+        facts = {"missed": missed_everywhere(regions, lambda r: not said_by_ai(r)),
+                 "wrong": wrong_names(qs + old, books + past), "once": one_week_only(qs + old)}
         for b in books:
             for k in ("authors", "group", "library_title"):
                 b.pop(k, None)
@@ -189,13 +189,14 @@ def main() -> None:
             "questions": [{"slug": q["question"]["slug"], "text": q["question"]["text"],
                            "week": q["week_start"]} for q in qs],
             "ai_books": sorted(books, key=lambda b: -len({x["model"] for x in b["by"]})),
-            "sources": sources, "answers": sum(map(len, texts)), "regions": regions,
+            "sources": sources, "answers": sum(map(len, texts)), "facts": facts, "regions": regions,
         })
         print(f"{age['label']}: AI 책 {len(books)}권(도서관에서 찾음 {sum(b['found'] for b in books)}권), "
               f"전국 많이 빌린 {config.LOAN_FETCH}권 안 {len(regions['all']['ai_rank'])}권", file=sys.stderr)
     write_review(review, unknown)
     config.OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     config.OUT_FILE.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    pages.main()
     print(f"저장: {config.OUT_FILE} ({config.OUT_FILE.stat().st_size // 1024}KB)", file=sys.stderr)
 
 

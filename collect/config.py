@@ -13,6 +13,7 @@ LIBRARY_KEY_FILE = Path.home() / ".config/data4library/api_key"
 
 GENRANK_BASE = "https://www.genrank.com/api/v2"
 GENRANK_PAGE = "https://www.genrank.com"
+GENRANK_BOOKS_PAGE = "https://www.genrank.com/ko-kr/categories/content-books-children"  # 네 질문이 속한 분야
 LIBRARY_BASE = "https://data4library.kr/api"
 
 # 나이 갈래: 정보나루 age 코드 + 그 나이에 맞는 GenRank 질문

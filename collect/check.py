@@ -10,11 +10,32 @@ import re
 import sys
 
 import config
-from build import past_weeks, popular_loans, question_results, said_by_ai
+import pages
+from build import past_weeks, popular_loans, question_results
+from facts import said_by_ai
 
 
 def plain(text: str) -> str:
     return re.sub(r"[^가-힣a-z0-9ㄱ-ㅎ]", "", re.sub(r"\(.*?\)|시리즈", "", text).lower().translate(config.SAME_SOUND))
+
+
+def check_pages(data: dict, wrong: list[str]) -> int:
+    """지역·나이 화면의 첫 HTML에 추천 책과 대출 줄이 모두 들어 있는지."""
+    count = 0
+    for age in data["ages"]:
+        for code, region in age["regions"].items():
+            rows = (region["loans"] or age["regions"]["all"]["loans"])
+            html = (pages.SITE_DIR / pages.place_path(code, age["id"]) / "index.html").read_text()
+            shown = re.findall(r'<li><span class="no">(\d+)</span><div><a class="t" href="[^"]+">(.*?)</a><small>.*? · ([\d,]+)건', html)
+            want = [(str(r["rank"]), pages.Page.title(r), f'{r["loans"]:,}') for r in rows]
+            picks = html.split('<ol class="picks">')[1].split("</ol>")[0].count("<li>")
+            none = sum(not said_by_ai(r) for r in rows[:pages.TOP])
+            count += len(rows) + 2
+            if shown != want:
+                wrong.append(f"{region['name']} {age['label']} 화면의 대출 줄이 자료와 다름")
+            if picks != min(pages.PICKS, sum(not said_by_ai(r) for r in rows)) or (none and f"{none}종은 AI가" not in html):
+                wrong.append(f"{region['name']} {age['label']} 화면의 추천 수나 제목 숫자가 자료와 다름")
+    return count
 
 
 def main() -> None:
@@ -50,6 +71,7 @@ def main() -> None:
                 titles = [re.sub(r"[()]", "", d["bookname"]) for d in docs if int(d["ranking"]) == rank]
                 if not any(plain(names[key]) in plain(t) for t in titles):
                     wrong.append(f"{region['name']} AI 책 순위: {names[key]} {rank}위")
+    checked += check_pages(data, wrong)
     print(f"{checked}개 대조, 틀린 것 {len(wrong)}개", *wrong, sep="\n")
     print(f"사람이 볼 비슷한 이름 {len(similar)}개", *sorted(similar), sep="\n")
     sys.exit(1 if wrong else 0)
