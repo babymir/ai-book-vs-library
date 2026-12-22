@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 
 import config
-from clients import library
+from library_api import library
 from titles import clean_display, normalize, search_title, short_author
 
 

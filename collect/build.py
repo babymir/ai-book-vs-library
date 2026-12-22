@@ -13,7 +13,8 @@ from collections import Counter, defaultdict
 
 import config
 import pages
-from clients import genrank, library
+from genrank_api import finished_runs, question_answers
+from library_api import library
 from children import ChildrenBooks
 from facts import missed_everywhere, one_week_only, said_by_ai, wrong_names
 from match import FIXES, loan_rank, loans_of, resolve
@@ -27,7 +28,7 @@ CITATION_TYPES = {
 
 
 def latest_week() -> str:
-    runs = genrank("/runs", fresh=True)["runs"]
+    runs = finished_runs()
     done = [r["week_start"] for r in runs if r.get("status") == "completed"]
     if not done:
         raise SystemExit("GenRank에 완료된 측정 주가 없습니다.")
@@ -41,7 +42,7 @@ def past_weeks(week: str) -> list[str]:
 
 
 def question_results(slug: str, week: str) -> dict:
-    data = genrank(f"/questions/{slug}/results", week=week)
+    data = question_answers(slug, week)
     if not data.get("responses"):
         raise SystemExit(f"GenRank 질문 결과가 비었습니다: {slug} {week}")
     return data

@@ -11,7 +11,6 @@ GENRANK_KEY_FILE = Path.home() / ".config/genrank/api_key"
 LIBRARY_KEY_ENV = "DATA4LIBRARY_API_KEY"
 LIBRARY_KEY_FILE = Path.home() / ".config/data4library/api_key"
 
-GENRANK_BASE = "https://www.genrank.com/api/v2"
 GENRANK_PAGE = "https://www.genrank.com"
 GENRANK_BOOKS_PAGE = f"{GENRANK_PAGE}/ko-kr/c/content-books-children"  # 네 질문이 속한 분야
 GENRANK_QUESTION_PAGE = GENRANK_PAGE + "/ko-kr/q/{slug}"  # 질문 하나의 페이지

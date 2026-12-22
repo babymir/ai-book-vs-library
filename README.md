@@ -43,7 +43,9 @@
   - 정보나루가 자료를 주지 않은 지역은 알리고 전국 기록을 보여 줍니다. 기록이 적은 지역도 알립니다.
   - 표지를 못 불러오면 책 이름을 적은 칸을 보여 줍니다. 자료가 열흘 넘게 오래되면 알립니다.
 
-## 쓰는 GenRank 데이터
+## GenRank.com API를 부르는 곳
+
+[`collect/genrank_api.py`](collect/genrank_api.py)가 `https://www.genrank.com/api/v2`에 요청하고, [`collect/build.py`](collect/build.py)가 받은 답을 대출 기록과 엮습니다. 배포한 화면은 이렇게 받아 만든 결과라 브라우저에서는 API를 부르지 않습니다(키를 드러내지 않고 호출을 아끼려고).
 
 - `/runs`: 최신 완료 측정 주
 - `/questions/{slug}/results`: AI 6곳의 답 원문(response_text)과 답에 나온 책 이름(entities), 지난 4주 답(주마다 받아 이름이 나온 주를 셈)
@@ -84,7 +86,8 @@ python3 -m http.server -d site 8765 # http://localhost:8765
 
 - API 응답은 `cache/`(저장소 제외)에 저장해 같은 요청을 다시 부르지 않습니다.
 - 화면은 만들어 둔 HTML만 보여 주고 API를 부르지 않아 키가 드러나지 않습니다.
-- 배포: `git subtree push --prefix site origin gh-pages`
+- `site/`에는 화면을 움직이는 파일만 저장소에 넣습니다. 만들어진 HTML과 `data.json`은 `gh-pages` 브랜치에 있습니다.
+- 배포: `bash deploy.sh` (만든 화면을 `gh-pages` 브랜치로 올림)
 
 ## 한계
 

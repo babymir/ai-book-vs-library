@@ -3,3 +3,8 @@ cache/
 __pycache__/
 *.pyc
 .DS_Store
+# 만들어진 화면과 자료: gh-pages 브랜치로만 올린다(deploy.sh)
+site/*/
+site/index.html
+site/sitemap.xml
+site/robots.txt

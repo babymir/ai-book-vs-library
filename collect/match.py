@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from clients import library
+from library_api import library
 from titles import author_names, clean_display, normalize, search_title, short_author, sister_key
 
 FIXES = json.loads((Path(__file__).parent / "fixes.json").read_text())
