@@ -16,15 +16,15 @@ const note = {
   save() {
     try { localStorage.setItem(NOTE_KEY, JSON.stringify(this.items)); } catch (e) { /* 저장 못 해도 담기는 된다 */ }
   },
-  id(book) { return `${book.name}|${book.author || ""}`; },
+  id(book) { return `${book.name}|${book.vol || ""}|${book.author || ""}`; },
   has(book) { return this.items.some((b) => this.id(b) === this.id(book)); },
   toggle(book) {
     if (this.has(book)) this.items = this.items.filter((b) => this.id(b) !== this.id(book));
-    else this.items.push({ name: book.name, author: book.author || "", class_no: book.class_no || "", url: book.url || "" });
+    else this.items.push({ name: book.name, vol: book.vol || "", author: book.author || "", class_no: book.class_no || "", url: book.url || "" });
     this.save();
   },
   clear() { this.items = []; this.save(); },
-  line(b) { return [`『${b.name}』`, b.author, b.class_no && `분류 ${b.class_no}`].filter(Boolean).join(" · "); },
+  line(b) { return [`『${b.name}』${b.vol ? ` ${b.vol}권` : ""}`, b.author, b.class_no && `분류 ${b.class_no}`].filter(Boolean).join(" · "); },
   text() {
     return ["도서관에서 빌릴 책", ...this.items.map((b) => `□ ${this.line(b)}`)].join("\n");
   },

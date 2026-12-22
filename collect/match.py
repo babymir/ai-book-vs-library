@@ -15,11 +15,6 @@ def loans_of(doc: dict) -> int:
     return int(doc.get("loan_count") or 0)
 
 
-def year_of(doc: dict) -> int | None:
-    y = str(doc.get("publication_year", ""))
-    return int(y) if y.isdigit() else None
-
-
 def context(name: str, answers: list[str]) -> str:
     """AI 답에서 책 이름 둘레의 글."""
     core = search_title(name)
@@ -32,8 +27,8 @@ def context(name: str, answers: list[str]) -> str:
     return " ".join(out)
 
 
-def candidates(name: str, fix: dict, pool: list[dict]) -> list[dict]:
-    """같은 제목의 도서관 책. 검색 결과(누적 대출)를 먼저, 없으면 이번 인기대출 목록에서 찾는다."""
+def candidates(name: str, fix: dict, pool: list[dict], search: bool) -> list[dict]:
+    """같은 제목의 도서관 책. 검색 결과(누적 대출)를 먼저, 없으면(또는 search=False) 이번 인기대출 목록에서 찾는다."""
     want = fix.get("match") or normalize(fix.get("as", name))
     series = fix.get("series") or "시리즈" in name
 
@@ -41,12 +36,14 @@ def candidates(name: str, fix: dict, pool: list[dict]) -> list[dict]:
         got = normalize(doc["bookname"])
         return (want in got if series else got == want) and fix.get("author", "") in doc.get("authors", "")
 
+    if not search:
+        return [d for d in pool if hit(d)]
     query = fix.get("search") or {"title": search_title(fix.get("as", name))}
     docs = library("srchBooks", pageNo=1, pageSize=50, **query)["response"].get("docs", [])
     return [d["doc"] for d in docs if hit(d["doc"])] or [d for d in pool if hit(d)]
 
 
-def resolve(book: dict, answers: list[str], pool: list[dict]) -> str:
+def resolve(book: dict, answers: list[str], pool: list[dict], search: bool = True) -> str:
     """book에 도서관 정보를 채우고 확인 결과를 돌려준다: 확인 / 지은이 미확인 / 없음 / 사람이 뺌."""
     fix = FIXES.get(book["name"], {})
     book["series"] = bool(fix.get("series") or "시리즈" in book["name"])
@@ -54,7 +51,7 @@ def resolve(book: dict, answers: list[str], pool: list[dict]) -> str:
     if "none" in fix:
         return f"사람이 뺌: {fix['none']}"
     near = context(book["name"], answers)
-    docs = candidates(book["name"], fix, pool)
+    docs = candidates(book["name"], fix, pool, search)
     if not docs:
         return "없음"
     named = [d for d in docs if any(n in near for n in author_names(d.get("authors", "")))]
@@ -62,13 +59,13 @@ def resolve(book: dict, answers: list[str], pool: list[dict]) -> str:
     status = "확인" if named or fix else ("지은이 미확인" if len(kinds) > 1 else "제목만 확인(후보 1명)")
     docs = sorted(named or docs, key=loans_of, reverse=True)
     top = docs[0]
-    with_year = next((d for d in docs if year_of(d)), top)
     with_image = next((d for d in docs if d.get("bookImageURL")), top)
     if "as" in fix:
         book["said"], book["name"] = book["name"], fix["as"]
-    book.update(found=True, year=year_of(with_year), author=short_author(top.get("authors", "")),
+    book.update(found=True, author=short_author(top.get("authors", "")),
                 authors=top.get("authors", ""), url=top.get("bookDtlUrl", ""), image=with_image.get("bookImageURL", ""),
                 class_no=top.get("class_no", ""), library_title=clean_display(top["bookname"]))
+    book["name_only"] = not (named or fix)  # AI 답에 지은이가 없어 책 이름으로만 이음
     book["group"] = series_key(book["name"], book["authors"])
     return status
 

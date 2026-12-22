@@ -1,4 +1,5 @@
-"""화면 자료 점검: data.json의 순위·건수가 정보나루 원본 응답과 같은지 한 줄씩 대조한다.
+"""화면 자료 점검: data.json을 원본 응답과 한 줄씩 대조한다.
+1) 순위·건수·권 번호가 정보나루 원본과 같은지  2) 'AI가 말하지 않음'인 책 이름이 4주 AI 답 원문에 없는지
 
 실행: python3 collect/check.py  (build.py를 돌린 뒤. 틀린 줄이 있으면 1로 끝난다)"""
 from __future__ import annotations
@@ -8,7 +9,7 @@ import re
 import sys
 
 import config
-from build import popular_loans
+from build import past_weeks, popular_loans, question_results, said_by_ai
 
 
 def plain(text: str) -> str:
@@ -20,6 +21,9 @@ def main() -> None:
     ages = {a["id"]: a["library_age"] for a in config.AGE_GROUPS}
     checked, wrong = 0, []
     for age in data["ages"]:
+        weeks = [data["meta"]["week"], *past_weeks(data["meta"]["week"])]
+        texts = [plain(r.get("response_text") or "") for q in age["questions"] for w in weeks
+                 for r in question_results(q["slug"], w)["responses"]]
         names = {b["key"]: b["name"] for b in age["ai_books"]}
         for code, region in age["regions"].items():
             docs = popular_loans(ages[age["id"]], "" if code == "all" else code, tuple(data["meta"]["loan_period"]))
@@ -28,6 +32,14 @@ def main() -> None:
                 checked += 1
                 if (row["rank"], row["loans"], row["url"]) not in seen:
                     wrong.append(f"{region['name']} 대출 줄: {row['name']}")
+                doc = next((d for d in docs if d["bookDtlUrl"] == row["url"]), {})
+                if row["vol"] and row["vol"] != doc.get("vol") and f" {row['vol']}" not in doc.get("bookname", ""):
+                    wrong.append(f"{region['name']} 권 번호: {row['name']} {row['vol']}")
+                if not said_by_ai(row):
+                    checked += 1
+                    name = plain(row["name"])
+                    if len(name) >= 3 and any(name in t for t in texts):
+                        wrong.append(f"{region['name']} AI 답에 이름이 있음: {row['name']}")
             for key, rank in region["ai_rank"].items():
                 checked += 1
                 titles = [re.sub(r"[()]", "", d["bookname"]) for d in docs if int(d["ranking"]) == rank]

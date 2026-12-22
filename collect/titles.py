@@ -42,19 +42,12 @@ def author_names(authors: str) -> set[str]:
 
 
 def short_author(authors: str) -> str:
-    """화면용 지은이: 첫 사람만, 역할 말은 뗀다."""
+    """화면용 지은이: 첫 사람만, 역할 말은 뗀다. '기획저자: 나민애 ; 글: …' → '나민애'."""
     first = re.split(r"[;,|]", authors or "")[0]
-    first = re.sub(r"\([^)]*\)|\[|\]", "", first)
-    first = re.sub(r"^\s*(지은이|글쓴이|글·그림|글·그린이|원작|글|그림|저자)\s*:?\s*", "", first)
+    first = re.sub(r"\([^)]*\)|\[|\]", "", first).split(":")[-1]
+    first = re.sub(r"^\s*(by|지은이|글쓴이|글·그림|글|저자)\s+", "", first)
     first = re.sub(r"\s+그림과.*$", "", first)
-    return re.sub(r"\s*(글·그림|동화|지음|글|그림|지은이|원작|저)\s*$", "", first).strip(" :")
-
-
-def is_children_book(doc: dict) -> bool:
-    """ISBN 부가기호 첫 자리로 어른(0)·청소년(4) 책을 빼고, 학습 문제집은 낱말로 뺀다."""
-    if (doc.get("addition_symbol") or "")[:1] in config.NOT_CHILDREN_SYMBOLS:
-        return False
-    return not any(w in doc["bookname"] for w in config.NOT_CHILDREN_WORDS)
+    return re.sub(r"\s+(글·그림|글그림|동화|지음|글|그림|지은이|원작|저|편|씀|쓰고)\.?\s*$", "", first).strip(" :·")
 
 
 def clean_display(title: str) -> str:

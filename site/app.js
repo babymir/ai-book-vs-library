@@ -7,7 +7,6 @@ const AI_LIST_STEP = 20;
 const PICK_COUNT = 5;
 const TOP_COUNT = 10;
 const SLOW_MS = 5000;
-const YEAR_FROM = 1995;
 const NATIONAL = "all";
 
 const MODEL_LABELS = [
@@ -15,6 +14,8 @@ const MODEL_LABELS = [
   ["google/gemini", "Gemini"],
   ["openai/", "ChatGPT"],
   ["serpapi/google-ai-overview", "구글 AI 개요"],
+  ["serpapi/google-ai-mode", "구글 AI 모드"],
+  ["serpapi/bing", "빙 코파일럿"],
   ["serpapi/naver-ai-mode", "네이버 AI탭"],
   ["serpapi/naver-ai-overview", "네이버 AI 브리핑"],
 ];
@@ -38,13 +39,6 @@ const num = (n) => Number(n).toLocaleString("ko-KR");
 const aiModelsOf = (book) => [...new Set(book.by.map((b) => b.model))];
 const currentAge = () => state.data.ages.find((a) => a.id === state.age) || state.data.ages[0];
 
-function median(nums) {
-  if (!nums.length) return null;
-  const s = [...nums].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : Math.floor((s[mid - 1] + s[mid]) / 2);
-}
-
 /** 받침에 따라 은/는: 서울은, 제주는 */
 function withTopic(word) {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
@@ -62,7 +56,8 @@ function currentRegion() {
 
 function bookTitle(book) {
   const name = `『${book.name}』`;
-  return el("span", { class: "t" }, book.url ? el("a", { href: book.url, target: "_blank", rel: "noopener", text: name }) : name);
+  return el("span", { class: "t" }, book.url ? el("a", { href: book.url, target: "_blank", rel: "noopener", text: name }) : name,
+    withVolume(book) && el("b", { class: "vol", text: ` ${withVolume(book)}` }));
 }
 
 function cover(book, cls) {
@@ -76,16 +71,26 @@ function cover(book, cls) {
 
 function addButton(book) {
   const on = note.has(book);
-  const b = el("button", { class: "add", "aria-pressed": String(on), "aria-label": `『${book.name}』 ${on ? "쪽지에서 빼기" : "쪽지에 담기"}`, text: on ? "담음" : "담기" });
+  const b = el("button", { class: "add", "aria-pressed": String(on), "aria-label": `『${book.name}』 ${withVolume(book)} ${on ? "쪽지에서 빼기" : "쪽지에 담기"}`, text: on ? "담음" : "담기" });
   b.addEventListener("click", () => { note.toggle(book); update(); });
   return b;
 }
 
-const volume = (b) => (b.series && /^\d+$/.test(b.vol) ? ` ${b.vol}권` : "");
+const withVolume = (b) => (b.vol ? `${b.vol}권` : "");
+const unsaid = (b) => !(b.ai.length || b.ai_past.length || b.ai_series.length || b.ai_unsure);
 
 function loanMeta(b) {
-  return [b.author, `${num(b.loans)}건${volume(b) ? ` (${b.vol}권)` : ""}`, b.year && `${b.year}년`,
-    b.more && `같은 시리즈 ${b.more}권도 200권 안`].filter(Boolean).join(" · ");
+  return [b.author, `${num(b.loans)}건`, b.more && `같은 시리즈 ${b.more}권도 200권 안`].filter(Boolean).join(" · ");
+}
+
+/** AI가 이 책을 말했는지 한 줄로. */
+function aiLine(b) {
+  const names = (ids) => ids.map(modelLabel).join(", ");
+  if (b.ai.length) return `AI도 이번 주 말함: ${names(b.ai)}`;
+  if (b.ai_past.length) return `이번 주엔 없고 앞선 3주에 말함: ${names(b.ai_past)}`;
+  if (b.ai_series.length) return `AI는 같은 시리즈의 다른 책을 말함: ${b.ai_series.map((n) => `『${n}』`).join(", ")}`;
+  if (b.ai_unsure) return "AI 답에 같은 이름이 있지만 같은 책인지 확인하지 못함";
+  return `${state.data.meta.weeks.length}주 동안 AI 답에 없음`;
 }
 
 // ---------- 그리기 ----------
@@ -105,25 +110,28 @@ function renderControls() {
   sel.value = state.region;
 }
 
-function renderFinding(region) {
-  const none = region.loans.slice(0, TOP_COUNT).filter((b) => !b.ai.length).length;
+function renderFinding(age, region) {
+  const none = region.loans.slice(0, TOP_COUNT).filter(unsaid).length;
+  const weeks = state.data.meta.weeks.length;
   $("finding").replaceChildren(`${region.name} 아이들이 많이 빌린 책 ${TOP_COUNT}종,`, el("br"),
-    none === TOP_COUNT ? "AI는 한 종도 말하지 않았습니다" : none ? `그중 ${none}종을 AI는 말하지 않았습니다` : "AI도 모두 말한 책입니다");
+    none === TOP_COUNT ? `${weeks}주 동안 AI 답에 한 종도 없었습니다` : none ? `그중 ${none}종은 ${weeks}주 동안 AI 답에 없었습니다` : "모두 AI 답에 나온 책이나 시리즈입니다");
+  const m = state.data.meta;
+  $("basis").textContent = `AI 답 ${age.answers}개(${m.weeks[0]} 주부터 ${m.weeks[weeks - 1]} 주까지 ${weeks}번 측정) · 도서관 대출 ${m.loan_period[0]} ~ ${m.loan_period[1]}`;
 }
 
 function renderWarn(region) {
   const warn = $("regionWarn");
   let text = "";
   if (region.missing) text = `정보나루가 이번에 ${region.missing}의 인기대출 자료를 주지 않아 전국 기록을 보여 드립니다.`;
-  else if (region.low) text = `${withTopic(region.name)} 이 나이의 대출 기록이 적습니다. 50번째 책이 ${region.loans_at_50}건이라 순위가 쉽게 바뀌니 전국도 함께 보세요.`;
+  else if (region.low) text = `${withTopic(region.name)} 이 나이의 대출 기록이 적습니다. 아래 목록의 마지막 책이 ${region.last_loans}건이라 한두 건에도 순위가 바뀌니 전국도 함께 보세요.`;
   warn.textContent = text;
   warn.hidden = !text;
 }
 
 function renderPicks(age, region) {
-  const picks = region.loans.filter((b) => !b.ai.length).slice(0, PICK_COUNT);
-  $("picksTitle").textContent = `AI는 말하지 않았지만 ${region.name} 또래가 많이 빌린 책`;
-  $("picksSub").textContent = `${age.label} 책을 물은 질문 ${age.questions.length}개에 AI 여섯 곳이 이번 주 답한 내용과 견줬습니다.`;
+  const picks = region.loans.filter(unsaid).slice(0, PICK_COUNT);
+  $("picksTitle").textContent = `${state.data.meta.weeks.length}주 동안 AI 답에 없던, ${region.name} 또래가 많이 빌린 책`;
+  $("picksSub").textContent = `${age.label} 책을 물은 질문 ${age.questions.length}개에 AI가 ${state.data.meta.weeks.length}주 동안 내놓은 답 ${age.answers}개와 견줬습니다. 같은 시리즈가 나온 책도 뺐습니다.`;
   $("picks").replaceChildren(...picks.map((b) => el("li", { class: "pick" }, cover(b, "pick-cover"),
     el("div", { class: "pick-body" }, bookTitle(b), el("span", { class: "m", text: b.author }),
       el("span", { class: "m", text: `${region.name} 대출 ${b.rank}위 · ${num(b.loans)}건` })), addButton(b))));
@@ -148,7 +156,7 @@ function renderLoanList(age, region) {
   $("loanList").replaceChildren(...region.loans.map((b) => el("li", { class: "book" },
     el("span", { class: "callno", text: b.rank }), cover(b, "thumb"),
     el("div", {}, bookTitle(b), el("div", { class: "m", text: loanMeta(b) }),
-      el("div", { class: b.ai.length ? "who-ai" : "who-ai none", text: b.ai.length ? `AI도 말함: ${b.ai.map(modelLabel).join(", ")}` : "AI는 말하지 않음" })),
+      el("div", { class: unsaid(b) ? "who-ai none" : "who-ai", text: aiLine(b) })),
     addButton(b))));
 }
 
@@ -160,7 +168,7 @@ function aiRow(b, region) {
     ` · ${aiModelsOf(b).map(modelLabel).join(", ")}`);
   const seen = Math.max(...b.by.map((x) => x.mentions4w || 0));
   const trials = Math.max(...b.by.map((x) => x.trials4w || 0));
-  const meta = [b.author, b.year && `${b.year}년`, b.said && `AI 답에는 『${b.said}』`,
+  const meta = [b.author, b.found && b.name_only && "AI 답에 지은이가 없어 책 이름으로 이음", b.said && `AI 답에는 『${b.said}』`,
     trials && `지난 ${trials}번 측정 중 ${seen}번 나옴`].filter(Boolean).join(" · ");
   return el("li", { class: "book" }, el("span", { class: "rk", "aria-hidden": "true", text: "·" }), cover(b, "thumb"),
     el("div", {}, bookTitle(b), el("div", { class: "m", text: meta }), where), b.found ? addButton(b) : null);
@@ -170,49 +178,24 @@ function renderAiList(age, region) {
   const rankOf = (b) => region.ai_rank[b.key] || (b.found ? 1e6 : 1e7);
   const sorted = [...age.ai_books].sort((a, b) => rankOf(a) - rankOf(b) || aiModelsOf(b).length - aiModelsOf(a).length);
   const inside = sorted.filter((b) => region.ai_rank[b.key]).length;
-  $("aiSub").textContent = `AI 여섯 곳이 말한 ${sorted.length}종 가운데 ${region.name} 또래가 많이 빌린 200권 안에 든 책은 ${inside}종입니다. 그 책부터 놓았습니다.`;
+  $("aiSub").textContent = `이번 주 AI 여섯 곳이 말한 ${sorted.length}종 가운데 ${region.name} 또래가 많이 빌린 200권 안에 든 책은 ${inside}종입니다. 그 책부터 놓았습니다.`;
   $("aiList").replaceChildren(...sorted.slice(0, state.aiShown).map((b) => aiRow(b, region)));
+  renderSources(age);
   $("moreAi").hidden = sorted.length <= state.aiShown;
   $("moreAi").textContent = `더 보기 (${sorted.length - state.aiShown}종 남음)`;
 }
 
-const yearX = (y, to) => Math.min(1, Math.max(0, (y - YEAR_FROM) / (to - YEAR_FROM)));
-
-function yearRow(cls, label, years, to) {
-  const at = (y) => `left:${(yearX(y, to) * 100).toFixed(2)}%`;
-  const mid = median(years);
-  return el("div", { class: `yrow ${cls}` },
-    el("div", { class: "ylabel" }, el("b", { text: label }), el("span", { text: `${years.length}종 · 가운데 ${mid || "없음"}${mid ? "년" : ""}` })),
-    el("div", { class: "ytrack" }, ...years.map((y) => el("span", { class: "tick", style: at(y) })), mid ? el("span", { class: "dot", style: at(mid) }) : null));
-}
-
-function yearAxis(to) {
-  const track = el("div", { class: "ytrack" });
-  for (let y = 2000; y < to; y += 10) track.append(el("em", { style: `left:${(yearX(y, to) * 100).toFixed(2)}%`, text: y }));
-  return el("div", { class: "yaxis" }, el("div"), track);
-}
-
-function renderYears(age, region) {
-  const to = Number(state.data.meta.week.slice(0, 4)) + 1;
-  const yearsOf = (books) => books.map((b) => b.year).filter(Boolean);
-  const ai = yearsOf(age.ai_books);
-  const kids = yearsOf(region.loans);
-  const gap = median(kids) - median(ai);
-  $("yearsTitle").textContent = gap >= 3 ? `${region.name} 아이들은 AI가 말한 책보다 요즘 책을 빌렸습니다`
-    : gap <= -3 ? `${region.name} 아이들은 AI가 말한 책보다 오래된 책을 빌렸습니다` : `${region.name} 아이들이 빌린 책과 AI가 말한 책은 나온 때가 비슷합니다`;
-  $("yearsSub").textContent = "눈금 하나가 책 한 종, 큰 점은 가운데값입니다. 양쪽 모두 도서관에서 가장 많이 빌린 판이 나온 해로 쟀습니다.";
-  const kidsRow = () => yearRow("kids", `${region.name} 아이들`, kids, to);
-  $("years").replaceChildren(yearRow("", "AI가 말한 책", ai, to), kidsRow(), yearAxis(to));
-  $("yearsByAi").replaceChildren(...state.data.models.map((m) =>
-    yearRow("", modelLabel(m.id), yearsOf(age.ai_books.filter((b) => aiModelsOf(b).includes(m.id))), to)), kidsRow(), yearAxis(to));
+/** AI가 근거로 든 누리집 종류(GenRank citations). 서비스마다 가장 많은 것 하나. */
+function renderSources(age) {
   const types = state.data.meta.citation_types;
-  const lines = state.data.models.map((m) => {
+  const rows = state.data.models.map((m) => {
     const counts = Object.entries(age.sources[m.id] || {});
+    const total = counts.reduce((sum, [, n]) => sum + n, 0);
     const most = Math.max(0, ...counts.map(([, n]) => n));
-    return most ? `${modelLabel(m.id)} ${counts.filter(([, n]) => n === most).map(([t]) => types[t] || t).join("·")}` : null;
-  }).filter(Boolean);
-  $("sourcesLine").textContent = lines.length ? `AI가 근거로 가장 많이 든 곳: ${lines.join(" / ")}` : "";
-  $("yearsSection").hidden = !kids.length || !ai.length;
+    const top = counts.filter(([, n]) => n === most).map(([t]) => types[t] || t).join("·");
+    return el("li", { text: total ? `${modelLabel(m.id)}: ${top} (근거 ${total}곳 중 ${most}곳)` : `${modelLabel(m.id)}: 근거로 든 곳 없음` });
+  });
+  $("sources").replaceChildren(...rows);
 }
 
 function renderFoot() {
@@ -224,13 +207,12 @@ function update() {
   const age = currentAge();
   const region = currentRegion();
   renderControls();
-  renderFinding(region);
+  renderFinding(age, region);
   renderWarn(region);
   renderPicks(age, region);
   renderNote();
   renderLoanList(age, region);
   renderAiList(age, region);
-  renderYears(age, region);
   $("lists").hidden = false;
   const url = new URL(location.href);
   url.searchParams.set("age", state.age);
