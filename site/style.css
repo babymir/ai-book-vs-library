@@ -51,14 +51,15 @@ section.hero { margin-top: 0; }
 .cover { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px 5px 5px 2px; background: #ece6d8; box-shadow: 0 1px 2px #0003, 0 8px 18px -10px #0006; }
 .blank { display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--green); color: #fff; font-weight: 600; text-align: center; line-height: 1.35; }
 .label { justify-self: start; margin: -34px 0 12px 8px; padding: 3px 8px; background: #fff; border: 1px solid var(--green); border-top-width: 5px; font-size: 13px; font-weight: 600; line-height: 1.3; z-index: 1; }
-.t { color: var(--ink); font-weight: 650; text-decoration: none; }
+.t { color: var(--ink); font-weight: 600; text-decoration: none; }
 a.t:hover { text-decoration: underline; }
 .vol, .keep { white-space: nowrap; }
 .pick-text { padding-bottom: 12px; line-height: 1.4; }
 .pick-text small { margin-top: 3px; }
 .add, .button, .card-actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--green); border-radius: 6px;
   background: var(--white); color: var(--green); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.add:hover, .button:hover { background: #e9f1ec; }
+.add, .button, .card-actions button { transition: background-color .15s, color .15s; }
+.add:hover, .button:hover, .card-actions button:not(.primary):hover { background: #e9f1ec; }
 .add[aria-pressed="true"], .card-actions .primary { background: var(--green); color: #fff; }
 
 /* 대출 카드 */
@@ -67,17 +68,17 @@ a.t:hover { text-decoration: underline; }
 .card table { width: 100%; border-collapse: collapse; }
 .card th { padding: 8px 4px; border-bottom: 1px solid var(--red); font-size: 13px; text-align: left; color: #5d4a1c; }
 .card th:last-child, .card td:last-child { width: 88px; border-left: 1px solid var(--red); text-align: center; }
-.card td { padding: 10px 4px; border-bottom: 1px solid var(--buff-line); font-weight: 600; line-height: 1.35; vertical-align: middle; }
+.card td { padding: 12px 4px; border-bottom: 1px solid var(--buff-line); font-weight: 600; line-height: 1.35; vertical-align: middle; }
 .card td a { color: var(--ink); }
 .card .empty td { height: 44px; }
 .card small { font-weight: 400; color: #5d4a1c; }
 .card-hint { padding: 12px 0 4px; font-size: 15px; }
 .remove { min-height: 32px; padding: 0 4px; border: 0; background: none; color: #5d4a1c; font-size: 13px; text-decoration: underline; }
 .stamp { min-width: 72px; min-height: 44px; padding: 0 6px; border: 1px dashed #8a7434; border-radius: 6px; background: none; font-size: 14px; color: #5d4a1c; }
-.stamp.on { border: 2px solid var(--red); color: var(--red); font-size: 18px; font-weight: 800; transform: rotate(-7deg); }
+.stamp.on { border: 2px solid var(--red); color: var(--red); font-size: 18px; font-weight: 700; transform: rotate(-7deg); }
 .card-bar { display: none; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.card-sum, .card-msg { margin-top: 10px; font-size: 14px; }
+.card-sum, .card-msg { margin-top: 12px; font-size: 14px; }
 
 /* 드러난 것 */
 .fact { padding: 24px 0; border-top: 1px solid var(--line); }
@@ -86,36 +87,38 @@ a.t:hover { text-decoration: underline; }
 .fact p { margin-top: 12px; }
 details.fact { padding: 0; }
 details.fact[open] { padding-bottom: 24px; }
-details.fact summary { display: flex; gap: 16px; justify-content: space-between; align-items: center; padding: 18px 0; list-style: none; }
-details.fact summary::-webkit-details-marker { display: none; }
-details.fact summary::after { content: "펼치기"; flex: none; color: var(--green); font-size: 15px; font-weight: 600; }
-details.fact[open] summary::after { content: "접기"; }
+details.fact > :nth-child(2) { margin-top: 4px; }
 details.fact:last-child { border-bottom: 1px solid var(--line); }
 details.fact h3 { font-size: 18px; }
-.where { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; padding: 0; list-style: none; }
+.where { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0 0; padding: 0; list-style: none; }
 .where span { color: var(--ink-2); font-size: 14px; }
-.names { width: 100%; margin-top: 14px; border-collapse: collapse; }
-.names th { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--ink); font-size: 14px; text-align: left; }
-.names td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.names { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.names th { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--ink); font-size: 14px; text-align: left; }
+.names td { padding: 12px 8px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .names s { color: var(--red); text-decoration-thickness: 2px; }
-.names a { font-weight: 650; }
-.meter { height: 16px; margin-top: 14px; background: var(--green); border-radius: 2px; overflow: hidden; }
+.names a { font-weight: 600; }
+.meter { height: 16px; margin-top: 16px; background: var(--green); border-radius: 2px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--mint); border-right: 2px solid var(--paper); }
 .fresh ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 12px 0 0; padding: 0; list-style: none; }
 .fresh li { padding: 12px 0; border-bottom: 1px solid var(--line); }
 
 .ask ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 12px 0 0; padding: 0; list-style: none; }
 .ask li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
-.ask li a { flex: 1; padding: 13px 0; font-weight: 650; }
-.asked { margin-bottom: 10px; color: var(--mint); font-weight: 600; }
+.ask li a { flex: 1; padding: 12px 0; font-weight: 600; }
+.asked { margin-bottom: 8px; color: var(--mint); font-weight: 600; }
 
 /* 전체 목록 */
-summary { cursor: pointer; }
+/* 접는 곳은 모두 같은 모양: 왼쪽 제목, 오른쪽 '펼치기' */
+summary { display: flex; gap: 16px; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "펼치기"; flex: none; color: var(--green); font-size: 15px; font-weight: 600; }
+details[open] > summary::after { content: "접기"; }
+details.fact summary { padding: 20px 0; }
 .all details { border-top: 1px solid var(--ink); }
 .all details:last-child { border-bottom: 1px solid var(--ink); }
-.all summary { padding: 16px 0; font-size: 18px; font-weight: 650; }
+.all summary { text-wrap: balance; padding: 16px 0; font-size: 18px; font-weight: 600; }
 .rows { margin: 12px 0 24px; padding: 0; list-style: none; }
-.rows li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.rows li { display: flex; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .rows li > div { flex: 1; min-width: 0; }
 .no { flex: 0 0 44px; padding: 3px 0; border: 1px solid var(--green); border-top-width: 5px; background: #fff; font-size: 14px; font-weight: 600; text-align: center; }
 .rows .none { color: var(--red); font-weight: 600; }
@@ -128,16 +131,16 @@ summary { cursor: pointer; }
 .book h2 { margin: 36px 0 8px; }
 .book-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .said { margin: 0; padding: 0; list-style: none; }
-.said li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.said li { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .said b { display: block; }
 .book > p:last-child { margin-top: 28px; }
 
-.foot { max-width: 1200px; margin: 64px auto 0; padding: 28px 20px 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
-.foot p, .foot details { margin-top: 14px; }
-.foot summary { padding: 8px 0; font-weight: 600; }
+.foot { width: min(1160px, 100% - 40px); margin: 64px auto 0; padding: 24px 0 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.foot p, .foot details { margin-top: 16px; }
+.foot summary { justify-content: flex-start; padding: 12px 0; font-weight: 600; }
 .foot details ul { margin: 0; padding-left: 20px; }
-.places { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; padding: 0; list-style: none; }
-.places a { display: inline-block; padding: 6px 2px; }
+.places { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; }
+.places a { display: inline-block; padding: 8px 2px; }
 
 @media (max-width: 900px) {
   .shell { display: block; }
@@ -164,7 +167,7 @@ summary { cursor: pointer; }
   .js .card-link { display: none; }
   .js .card { position: fixed; z-index: 6; top: auto; left: 0; right: 0; bottom: 0; margin: 0; padding: 0; overflow: visible; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 18px -8px #0005; }
   .js .card-bar { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0 20px; border: 0; background: none; font-weight: 600; text-align: left; white-space: nowrap; }
-  .card-bar b { display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 4px; background: var(--green); color: #fff; text-align: center; }
+  .card-bar b { display: inline-block; margin-left: 4px; min-width: 26px; padding: 0 7px; border-radius: 4px; background: var(--green); color: #fff; text-align: center; }
   .card-bar .last { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #5d4a1c; font-size: 15px; font-weight: 400; }
   .card-bar .open { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
   .js .card-body { display: none; max-height: calc(100vh - 180px); max-height: calc(100dvh - 180px); overflow: auto; overscroll-behavior: contain; padding: 4px 20px 20px; border-top: 1px solid var(--buff-line); }
@@ -173,7 +176,7 @@ summary { cursor: pointer; }
   .remove { min-height: 44px; padding: 0 8px; font-size: 14px; }
   .fact h3 { font-size: 19px; }
   .fresh ul, .ask ul { grid-template-columns: 1fr; }
-  small .src { display: inline-block; padding: 5px 0; }
+  small .src { padding: 8px 0; } /* 줄 간격은 그대로 두고 누르는 곳만 넓힌다 */
   details.fact h3 { font-size: 17px; }
   .rows li { align-items: flex-start; }
   .book { padding: 24px 0; }

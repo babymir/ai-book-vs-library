@@ -226,7 +226,8 @@ def ai_line(row: dict, weeks: int) -> str:
 
 # ---------- 지역·나이 화면 ----------
 def controls(page: Page, code: str, age_id: str) -> str:
-    ages = "".join(f'<a href="{page.link(place_path(code, a)) }"{" aria-current=\"page\"" if a == age_id else ""}>{word}</a>'
+    here = ' aria-current="page"'
+    ages = "".join(f'<a href="{page.link(place_path(code, a))}"{here if a == age_id else ""}>{word}</a>'
                    for a, word in AGE_BUTTON.items())
     options = "".join(f'<option value="{page.link(place_path(c, age_id))}"{" selected" if c == code else ""}>'
                       f'{config.REGIONS["" if c == "all" else c]}</option>' for c in PLACE)
@@ -241,7 +242,7 @@ def fact_missed(page: Page, age: dict) -> tuple[str, str] | None:
     where = "".join(f"<li><b>{escape(p)}</b> {rank}위 <span>{loans}건</span></li>" for p, rank, loans in sorted(f["where"], key=lambda w: w[1]))
     link = f'<a href="{page.link(book_path(f["name"], f["author"]))}">『{escape(f["name"])}』</a>'
     return f'''{f["regions"]}개 시도 중 {len(f["where"])}곳에서 많이 빌린 {link}, AI 답 {age["answers"]}개에는 한 번도 없었습니다''', f'''<ul class="where">{where}</ul>
-<p class="basis">시리즈를 한 종으로 셀 때 대출 상위 30종에 든 시도와 그 지역 정보나루 순위입니다. {page.basis(age)}</p>'''
+<p class="basis">시리즈를 한 종으로 셀 때 대출 상위 30종에 든 시도와 그 지역 정보나루 순위입니다. AI 답과 대출 기간은 위와 같습니다. {page.asked(age)}</p>'''
 
 
 def fact_wrong(page: Page, data: dict) -> tuple[str, str] | None:
@@ -278,8 +279,9 @@ def loan_items(page: Page, age: dict, rows: list[dict]) -> str:
     for r in rows:
         none = "" if said_by_ai(r) else ' class="none"'
         more = f' · 같은 시리즈 {r["more"]}권도 200권 안' if r["more"] else ""
+        source = page.asked(age, ai_books.get((r["name"], r["author"])))
         out.append(f'<li><span class="no">{r["rank"]}</span><div>{page.title_link(r)}<small>{escape(r["author"])} · {r["loans"]:,}건{more}</small>'
-                   f"<small{none}>{escape(ai_line(r, weeks))}</small><small>{page.asked(age, ai_books.get((r["name"], r["author"])))}</small></div>{page.add(r)}</li>")
+                   f"<small{none}>{escape(ai_line(r, weeks))}</small><small>{source}</small></div>{page.add(r)}</li>")
     return "".join(out)
 
 
@@ -317,7 +319,7 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
         warn = (f'<p class="warn">{place}{josa(place, "은", "는")} 이 나이의 대출 기록이 적어 한두 건에도 순위가 바뀝니다. '
                 f'<a href="{page.link(place_path("all", age["id"]))}">전국 목록</a>도 함께 보세요.</p>')
     picks = "".join(f'''<li>{page.cover(r, "cover")}<span class="label">{escape(r["class_no"] or "분류 없음")}</span>
-<div class="pick-text">{page.title_link(r)}<small>{escape(r["author"])}</small><small>{place} 대출 {r["rank"]}위 · {r["loans"]:,}건</small><small>AI 답 {age["answers"]}개에 없음 · {page.asked(age)}</small></div>{page.add(r)}</li>'''
+<div class="pick-text">{page.title_link(r)}<small>{escape(r["author"])}</small><small>{place} 대출 {r["rank"]}위 · {r["loans"]:,}건</small><small>AI 답 {age["answers"]}개에 없음</small><small>{page.asked(age)}</small></div>{page.add(r)}</li>'''
                     for r in unsaid[:PICKS])
     fresh = [b for b in age["ai_books"] if b["new"] and b["found"] and not b.get("said") and not b["series"]][:6]
     fresh_items = "".join(f'<li>{page.title_link(b)}<small>{escape(b.get("author") or "")} · {models(sorted({x["model"] for x in b["by"]}))}</small><small>{page.asked(age, b)}</small></li>' for b in fresh)
@@ -338,12 +340,12 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
 {facts(page, data, age)}</section>
 <section class="fresh" aria-labelledby="freshTitle"><h2 id="freshTitle">이번 주 AI 답에 새로 나온 책</h2>
 <ul>{fresh_items or "<li>새로 나온 책이 없습니다.</li>"}</ul>
-<p class="basis">앞선 3주 답에는 없던 책입니다. {page.genrank("GenRank.com")} 질문 {page.questions(age)}. GenRank가 매주 새로 재므로 다음 자료는 {next_day.month}월 {next_day.day}일 월요일에 올립니다.</p></section>
+<p class="basis">앞선 3주 답에는 없던 책입니다. {page.genrank("GenRank.com")}이 매주 새로 재므로 다음 자료는 {next_day.month}월 {next_day.day}일 월요일에 올립니다.</p></section>
 <section class="ask" aria-labelledby="askTitle"><h2 id="askTitle">AI에게 이렇게 물었습니다</h2>
 <ul>{question_links(page, data)}</ul>
 <p class="basis">질문을 누르면 AI가 말한 책을 또래가 얼마나 빌렸는지 볼 수 있습니다. 다른 지역은 <a href="#places">지역별 화면</a>에 모아 두었습니다.</p></section>
 <section class="all"><details><summary>{place} 또래가 많이 빌린 {len(rows)}종 모두 보기</summary>
-<p class="basis">숫자는 정보나루 순위입니다. 건너뛴 순위는 같은 시리즈의 다른 권이거나 어린이 책이 아닌 책입니다. {page.basis(age)}</p>
+<p class="basis">숫자는 정보나루 순위입니다. 건너뛴 순위는 같은 시리즈의 다른 권이거나 어린이 책이 아닌 책입니다. {page.asked(age)}</p>
 <ol class="rows">{loan_items(page, age, rows)}</ol></details>
 <details><summary>AI가 이번 주 권한 책, {place}에서는 몇 위일까</summary>
 <p class="basis">AI 여섯 곳이 이번 주 말한 {len(age["ai_books"])}종 가운데 {place} 또래가 많이 빌린 200권 안에 든 책은 {len(region["ai_rank"])}종입니다. {page.genrank("GenRank.com")} 질문 {page.questions(age)}</p>
