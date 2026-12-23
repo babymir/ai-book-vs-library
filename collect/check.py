@@ -38,6 +38,23 @@ def check_pages(data: dict, wrong: list[str]) -> int:
     return count
 
 
+def check_questions(data: dict, wrong: list[str]) -> int:
+    """질문 화면의 책 수와 '200권 안' 수가 AI 답 원본·대출 자료와 같은지."""
+    count = 0
+    for age in data["ages"]:
+        for q in age["questions"]:
+            html = (pages.SITE_DIR / pages.QUESTIONS[q["slug"]][0] / "index.html").read_text()
+            books = [b for b in age["ai_books"] if any(x["question"] == q["slug"] for x in b["by"])]
+            hit = sum(b["key"] in age["regions"]["all"]["ai_rank"] for b in books)
+            shown = html.split('<ul class="rows">')[1].split("</ul>")[0].count("<li>")
+            count += 2
+            if shown != len(books) or f"책 {len(books)}종 중" not in html:
+                wrong.append(f"질문 화면의 책 수가 자료와 다름: {q['text']}")
+            if hit and f"{hit}종이" not in html:
+                wrong.append(f"질문 화면의 '200권 안' 수가 자료와 다름: {q['text']}")
+    return count
+
+
 def main() -> None:
     data = json.loads(config.OUT_FILE.read_text())
     ages = {a["id"]: a["library_age"] for a in config.AGE_GROUPS}
@@ -71,7 +88,7 @@ def main() -> None:
                 titles = [re.sub(r"[()]", "", d["bookname"]) for d in docs if int(d["ranking"]) == rank]
                 if not any(plain(names[key]) in plain(t) for t in titles):
                     wrong.append(f"{region['name']} AI 책 순위: {names[key]} {rank}위")
-    checked += check_pages(data, wrong)
+    checked += check_pages(data, wrong) + check_questions(data, wrong)
     print(f"{checked}개 대조, 틀린 것 {len(wrong)}개", *wrong, sep="\n")
     print(f"사람이 볼 비슷한 이름 {len(similar)}개", *sorted(similar), sep="\n")
     sys.exit(1 if wrong else 0)

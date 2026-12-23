@@ -17,6 +17,7 @@ from titles import normalize
 SITE_DIR = config.OUT_FILE.parent.parent
 SITE_URL = "https://babymir.github.io/ai-book-vs-library/"
 REPO_URL = "https://github.com/babymir/ai-book-vs-library"
+FONT_URL = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
 HOME = ("all", "school")   # 첫 화면으로 쓸 지역·나이
 PICKS, TOP, AI_ROWS = 5, 10, 30
 PLACE = {"all": "all", "11": "seoul", "21": "busan", "22": "daegu", "23": "incheon", "24": "gwangju", "25": "daejeon",
@@ -24,6 +25,13 @@ PLACE = {"all": "all", "11": "seoul", "21": "busan", "22": "daegu", "23": "inche
          "35": "jeonbuk", "36": "jeonnam", "37": "gyeongbuk", "38": "gyeongnam", "39": "jeju"}
 AGE_WORD = {"baby": "0~5세 아이", "school": "초등학생"}
 AGE_BUTTON = {"baby": "0~5세", "school": "초등학생"}
+# GenRank 질문 → (이 사이트의 화면 주소, 책 옆에 적는 짧은 이름)
+QUESTIONS = {"books-children-best-general": ("question/picture-book/", "그림책"),
+             "books-children-best-general-3": ("question/korean-picture-book/", "한국 창작 그림책"),
+             "books-children-best-general-2": ("question/must-read/", "필독서"),
+             "books-children-best-general-4": ("question/learning-comic/", "학습만화")}
+SHARE_DIR = SITE_DIR / "share"            # share_images.py가 만든 화면별 공유 그림
+SHARE_MADE = SHARE_DIR / "made.json"      # 그 그림을 어느 자료로 만들었는지
 MODELS = [("anthropic/", "Claude"), ("google/gemini", "Gemini"), ("openai/", "ChatGPT"),
           ("serpapi/google-ai-overview", "구글 AI 개요"), ("serpapi/google-ai-mode", "구글 AI 모드"),
           ("serpapi/bing", "빙 코파일럿"), ("serpapi/naver-ai-mode", "네이버 AI탭"),
@@ -53,6 +61,16 @@ def place_path(code: str, age: str) -> str:
     return "" if (code, age) == HOME else f"{PLACE[code]}/{age}/"
 
 
+def share_name(path: str) -> str:
+    return (path.strip("/").replace("/", "-") or "home") + ".png"
+
+
+def share_image(path: str, built: str) -> str:
+    """화면에 맞는 공유 그림. 없거나 지난 자료로 만든 그림이면 공통 그림을 쓴다."""
+    fresh = SHARE_MADE.exists() and json.loads(SHARE_MADE.read_text()).get("built") == built
+    return f"share/{share_name(path)}" if fresh and (SHARE_DIR / share_name(path)).exists() else "share.png"
+
+
 def book_path(name: str, author: str) -> str:
     return f"book/{normalize(name)}-{normalize(author) or '지은이모름'}/"
 
@@ -76,6 +94,17 @@ class Page:
         """그 나이에 물은 질문 이름. 누르면 GenRank의 질문 페이지가 열린다."""
         return ", ".join(f'<a class="src" href="{config.GENRANK_QUESTION_PAGE.format(slug=q["slug"])}" target="_blank" rel="noopener">‘{escape(q["text"])}’</a>'
                          for q in age["questions"])
+
+    @staticmethod
+    def ask(slug: str) -> str:
+        """책 바로 옆에 붙는 GenRank 질문 링크."""
+        return (f'<a class="src" href="{config.GENRANK_QUESTION_PAGE.format(slug=slug)}" target="_blank" rel="noopener">'
+                f'{QUESTIONS[slug][1]}</a>')
+
+    def asked(self, age: dict, book: dict | None = None) -> str:
+        """AI가 말한 책은 그 책이 나온 질문으로, 아니면 그 나이에 물은 질문 모두로 잇는다."""
+        slugs = {x["question"] for x in book["by"]} if book else {q["slug"] for q in age["questions"]}
+        return "GenRank 질문 " + ", ".join(self.ask(q["slug"]) for q in age["questions"] if q["slug"] in slugs)
 
     def basis(self, age: dict) -> str:
         weeks, (start, end) = self.meta["weeks"], self.meta["loan_period"]
@@ -119,13 +148,13 @@ class Page:
 <meta property="og:title" content="{escape(title)}">
 <meta property="og:description" content="{escape(description)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE_URL}share.png">
+<meta property="og:image" content="{SITE_URL}{share_image(self.path, self.meta["built"])}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#24513c">
 <link rel="icon" href="{self.root}icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="{FONT_URL}">
 <link rel="stylesheet" href="{self.root}style.css">
 </head>
 <body>
@@ -144,6 +173,7 @@ class Page:
 </div>
 {self.foot()}
 <script src="{self.root}card.js"></script>
+<script src="{self.root}card_image.js"></script>
 <script src="{self.root}app.js"></script>
 </body>
 </html>
@@ -151,13 +181,16 @@ class Page:
 
     def card(self) -> str:
         return '''<aside class="card" id="card" aria-label="대출 카드">
+<button type="button" class="card-bar" id="cardBar" aria-expanded="false" aria-controls="cardBody"><span>대출 카드 <b id="cardBarCount">0</b></span><span class="last" id="cardLast"></span><span class="open" id="cardOpen">펼치기</span></button>
+<div class="card-body" id="cardBody">
 <h2>대출 카드</h2>
 <p class="card-hint" id="cardHint">마음에 드는 책의 ‘담기’를 누르면 여기에 적힙니다. 다 읽으면 도장을 찍어 주세요.</p>
 <table><thead><tr><th scope="col">책 이름과 분류 번호</th><th scope="col">읽은 날</th></tr></thead><tbody id="cardRows">''' + '<tr class="empty"><td></td><td></td></tr>' * 4 + '''</tbody></table>
 <p class="card-sum" id="cardSum" hidden></p>
-<div class="card-actions" id="cardActions" hidden><button type="button" id="cardSend" class="primary">가족에게 보내기</button><button type="button" id="cardClear">비우기</button></div>
+<div class="card-actions" id="cardActions" hidden><button type="button" id="cardSend" class="primary">가족에게 보내기</button><button type="button" id="cardImage">그림으로 저장</button><button type="button" id="cardPrint">인쇄</button><button type="button" id="cardClear">비우기</button></div>
 <p class="card-msg" id="cardMsg" role="status"></p>
 <noscript><p class="card-msg">대출 카드는 자바스크립트를 켜야 쓸 수 있습니다. 책 목록은 그대로 볼 수 있습니다.</p></noscript>
+</div>
 </aside>'''
 
     def foot(self) -> str:
@@ -165,7 +198,7 @@ class Page:
         places = "".join(f'<li>{config.REGIONS["" if c == "all" else c]} ' + " ".join(
             f'<a href="{self.link(place_path(c, a)) }">{AGE_BUTTON[a]}</a>' for a in AGE_BUTTON) + "</li>" for c in PLACE)
         return f'''<footer class="foot">
-<nav aria-label="지역별 화면"><ul class="places">{places}</ul></nav>
+<nav aria-label="지역별 화면" id="places"><ul class="places">{places}</ul></nav>
 <p><b>출처: <a href="{config.GENRANK_BOOKS_PAGE}" target="_blank" rel="noopener">GenRank.com</a></b> (AI 답 측정, 방법 {m["methodology"]}) · <a href="https://www.data4library.kr" target="_blank" rel="noopener">도서관 정보나루</a> (공공도서관 대출 기록) · 자료 갱신 {m["built"]}</p>
 <details><summary>어떻게 셌나요</summary><ul>
 <li>‘AI 답에 없음’은 {m["genrank_books_name"]} 질문에 {len(m["weeks"])}주 동안 나온 답 모두에서 책 이름을 찾지 못했다는 뜻입니다. 다르게 물으면 나올 수도 있습니다. 권 번호만 다르거나 같은 시리즈·자매 책이 나왔으면 ‘없음’으로 세지 않습니다.</li>
@@ -201,62 +234,72 @@ def controls(page: Page, code: str, age_id: str) -> str:
 <label>사는 곳 <select id="place">{options}</select></label></div>'''
 
 
-def fact_missed(page: Page, age: dict) -> str:
+def fact_missed(page: Page, age: dict) -> tuple[str, str] | None:
     f = age["facts"]["missed"]
     if not f:
-        return ""
+        return None
     where = "".join(f"<li><b>{escape(p)}</b> {rank}위 <span>{loans}건</span></li>" for p, rank, loans in sorted(f["where"], key=lambda w: w[1]))
     link = f'<a href="{page.link(book_path(f["name"], f["author"]))}">『{escape(f["name"])}』</a>'
-    return f'''<article class="fact"><h3>{f["regions"]}개 시도 중 {len(f["where"])}곳에서 많이 빌린 {link}, AI 답 {age["answers"]}개에는 한 번도 없었습니다</h3>
-<ul class="where">{where}</ul>
-<p class="basis">시리즈를 한 종으로 셀 때 대출 상위 30종에 든 시도와 그 지역 정보나루 순위입니다. {page.basis(age)}</p></article>'''
+    return f'''{f["regions"]}개 시도 중 {len(f["where"])}곳에서 많이 빌린 {link}, AI 답 {age["answers"]}개에는 한 번도 없었습니다''', f'''<ul class="where">{where}</ul>
+<p class="basis">시리즈를 한 종으로 셀 때 대출 상위 30종에 든 시도와 그 지역 정보나루 순위입니다. {page.basis(age)}</p>'''
 
 
-def fact_wrong(page: Page, data: dict) -> str:
+def fact_wrong(page: Page, data: dict) -> tuple[str, str] | None:
     items = [w for a in data["ages"] for w in a["facts"]["wrong"]]
     if not items:
-        return ""
+        return None
     rows = "".join(f'<tr><td><s>{escape(w["said"])}</s><small>{models(w["models"])}, {len(page.meta["weeks"])}주 중 {w["weeks"]}주</small></td>'
                    f'<td><a href="{escape(w["url"])}" target="_blank" rel="noopener">{escape(w["name"])}</a><small>{escape(w["author"])}</small></td></tr>'
                    for w in sorted(items, key=lambda w: -w["weeks"]))
     first = max(items, key=lambda w: w["weeks"])
-    return f'''<article class="fact"><h3>AI는 책 이름을 틀리게 부르기도 합니다. ‘{escape(first["said"])}’의 바른 이름은 『{escape(first["name"])}』입니다</h3>
-<table class="names"><thead><tr><th scope="col">AI가 부른 이름</th><th scope="col">도서관에서 찾을 이름</th></tr></thead><tbody>{rows}</tbody></table>
-<p class="basis">AI 답 원문의 이름과 정보나루 책 정보를 사람이 하나씩 대조했습니다. {page.genrank()}</p></article>'''
+    return f'''AI는 책 이름을 틀리게 부르기도 합니다. ‘{escape(first["said"])}’의 바른 이름은 『{escape(first["name"])}』입니다''', f'''<table class="names"><thead><tr><th scope="col">AI가 부른 이름</th><th scope="col">도서관에서 찾을 이름</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="basis">AI 답 원문의 이름과 정보나루 책 정보를 사람이 하나씩 대조했습니다. {page.genrank()}</p>'''
 
 
-def fact_once(page: Page, age: dict) -> str:
+def fact_once(page: Page, age: dict) -> tuple[str, str]:
     f = age["facts"]["once"]
     share = round(100 * f["once"] / f["names"])
-    return f'''<article class="fact"><h3>AI가 권한 책 이름 {f["names"]}개 중 {f["once"]}개({share}%)는 한 주만 나오고 사라졌습니다</h3>
-<div class="meter" role="img" aria-label="한 주만 {f["once"]}개, 네 주 모두 {f["always"]}개"><i style="width:{share}%"></i></div>
+    return f'''AI가 권한 책 이름 {f["names"]}개 중 <span class="keep">{f["once"]}개({share}%)는</span> 한 주만 나오고 사라졌습니다''', f'''<div class="meter" role="img" aria-label="한 주만 {f["once"]}개, 네 주 모두 {f["always"]}개"><i style="width:{share}%"></i></div>
 <p>네 주 내내 나온 이름은 {f["always"]}개뿐입니다. 그래서 지난주에 물은 답과 이번 주 답이 크게 다를 수 있습니다.</p>
-<p class="basis">네 주를 모두 잰 AI {f["models"]}곳의 답만 셌습니다. {page.genrank("GenRank.com")} 질문 {page.questions(age)}</p></article>'''
+<p class="basis">네 주를 모두 잰 AI {f["models"]}곳의 답만 셌습니다. {page.genrank("GenRank.com")} 질문 {page.questions(age)}</p>'''
 
 
-def loan_items(page: Page, rows: list[dict]) -> str:
+def facts(page: Page, data: dict, age: dict) -> str:
+    """첫 번째만 펼쳐 두고 나머지는 제목만 보인다. 누르면 근거가 펼쳐진다."""
+    first, *rest = [f for f in (fact_missed(page, age), fact_wrong(page, data), fact_once(page, age)) if f]
+    return f'<article class="fact"><h3>{first[0]}</h3>{first[1]}</article>' + "".join(
+        f'<details class="fact"><summary><h3>{title}</h3></summary>{body}</details>' for title, body in rest)
+
+
+def loan_items(page: Page, age: dict, rows: list[dict]) -> str:
     weeks = len(page.meta["weeks"])
+    ai_books = {(b["name"], b.get("author")): b for b in age["ai_books"] if b["found"]}
     out = []
     for r in rows:
         none = "" if said_by_ai(r) else ' class="none"'
         more = f' · 같은 시리즈 {r["more"]}권도 200권 안' if r["more"] else ""
         out.append(f'<li><span class="no">{r["rank"]}</span><div>{page.title_link(r)}<small>{escape(r["author"])} · {r["loans"]:,}건{more}</small>'
-                   f"<small{none}>{escape(ai_line(r, weeks))}</small></div>{page.add(r)}</li>")
+                   f"<small{none}>{escape(ai_line(r, weeks))}</small><small>{page.asked(age, ai_books.get((r["name"], r["author"])))}</small></div>{page.add(r)}</li>")
     return "".join(out)
 
 
-def ai_items(page: Page, age: dict, region: dict) -> str:
+def ai_items(page: Page, age: dict, region: dict, limit: int = AI_ROWS) -> str:
     rank = region["ai_rank"]
     order = sorted(age["ai_books"], key=lambda b: (rank.get(b["key"], 10**6 if b["found"] else 10**7), -b["weeks"]))
     out = []
-    for b in order[:AI_ROWS]:
+    for b in order[:limit]:
         where = f'{region["name"]} 대출 {rank[b["key"]]}위' if b["key"] in rank else (
             f'{region["name"]}에서 많이 빌린 200권 밖' if b["found"] else "도서관 자료에서 어느 책인지 확인하지 못함")
         name = page.title_link(b) if b["found"] else f'<span class="t">{escape(b["name"])}</span>'
         said = f' · AI 답에는 ‘{escape(b["said"])}’' if b.get("said") else ""
         out.append(f'<li><div>{name}<small>{escape(b.get("author") or "")}{said}</small><small>{where} · 4주 중 {b["weeks"]}주 · '
-                   f'{models(sorted({x["model"] for x in b["by"]}))}</small></div>{page.add(b) if b["found"] else ""}</li>')
+                   f'{models(sorted({x["model"] for x in b["by"]}))}</small><small>{page.asked(age, b)}</small></div>{page.add(b) if b["found"] else ""}</li>')
     return "".join(out)
+
+
+def question_links(page: Page, data: dict) -> str:
+    return "".join(f'<li><a href="{page.link(QUESTIONS[q["slug"]][0])}">{escape(q["text"])}</a><small>{AGE_BUTTON[a["id"]]}</small></li>'
+                   for a in data["ages"] for q in a["questions"])
 
 
 def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
@@ -274,10 +317,10 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
         warn = (f'<p class="warn">{place}{josa(place, "은", "는")} 이 나이의 대출 기록이 적어 한두 건에도 순위가 바뀝니다. '
                 f'<a href="{page.link(place_path("all", age["id"]))}">전국 목록</a>도 함께 보세요.</p>')
     picks = "".join(f'''<li>{page.cover(r, "cover")}<span class="label">{escape(r["class_no"] or "분류 없음")}</span>
-<div class="pick-text">{page.title_link(r)}<small>{escape(r["author"])}</small><small>{place} 대출 {r["rank"]}위 · {r["loans"]:,}건</small></div>{page.add(r)}</li>'''
+<div class="pick-text">{page.title_link(r)}<small>{escape(r["author"])}</small><small>{place} 대출 {r["rank"]}위 · {r["loans"]:,}건</small><small>AI 답 {age["answers"]}개에 없음 · {page.asked(age)}</small></div>{page.add(r)}</li>'''
                     for r in unsaid[:PICKS])
     fresh = [b for b in age["ai_books"] if b["new"] and b["found"] and not b.get("said") and not b["series"]][:6]
-    fresh_items = "".join(f'<li>{page.title_link(b)}<small>{escape(b.get("author") or "")} · {models(sorted({x["model"] for x in b["by"]}))}</small></li>' for b in fresh)
+    fresh_items = "".join(f'<li>{page.title_link(b)}<small>{escape(b.get("author") or "")} · {models(sorted({x["model"] for x in b["by"]}))}</small><small>{page.asked(age, b)}</small></li>' for b in fresh)
     next_day = dt.date.fromisoformat(page.meta["week"]) + dt.timedelta(days=8)
     head = f"{place} {who}{josa(who, '이', '가')} 많이 빌린 책 {TOP}종 중"
     result = f"{none}종은 AI가 {weeks}주 내내 말하지 않았습니다" if none else "AI 답에 없던 책은 없습니다"
@@ -292,19 +335,46 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
 <ol class="picks">{picks}</ol>
 <p class="basis">{page.basis(age)}</p></section>
 <section class="facts" aria-labelledby="factsTitle"><h2 id="factsTitle">견줘 보니 드러난 것</h2>
-{fact_missed(page, age)}{fact_wrong(page, data)}{fact_once(page, age)}</section>
+{facts(page, data, age)}</section>
 <section class="fresh" aria-labelledby="freshTitle"><h2 id="freshTitle">이번 주 AI 답에 새로 나온 책</h2>
 <ul>{fresh_items or "<li>새로 나온 책이 없습니다.</li>"}</ul>
 <p class="basis">앞선 3주 답에는 없던 책입니다. {page.genrank("GenRank.com")} 질문 {page.questions(age)}. GenRank가 매주 새로 재므로 다음 자료는 {next_day.month}월 {next_day.day}일 월요일에 올립니다.</p></section>
+<section class="ask" aria-labelledby="askTitle"><h2 id="askTitle">AI에게 이렇게 물었습니다</h2>
+<ul>{question_links(page, data)}</ul>
+<p class="basis">질문을 누르면 AI가 말한 책을 또래가 얼마나 빌렸는지 볼 수 있습니다. 다른 지역은 <a href="#places">지역별 화면</a>에 모아 두었습니다.</p></section>
 <section class="all"><details><summary>{place} 또래가 많이 빌린 {len(rows)}종 모두 보기</summary>
 <p class="basis">숫자는 정보나루 순위입니다. 건너뛴 순위는 같은 시리즈의 다른 권이거나 어린이 책이 아닌 책입니다. {page.basis(age)}</p>
-<ol class="rows">{loan_items(page, rows)}</ol></details>
+<ol class="rows">{loan_items(page, age, rows)}</ol></details>
 <details><summary>AI가 이번 주 권한 책, {place}에서는 몇 위일까</summary>
 <p class="basis">AI 여섯 곳이 이번 주 말한 {len(age["ai_books"])}종 가운데 {place} 또래가 많이 빌린 200권 안에 든 책은 {len(region["ai_rank"])}종입니다. {page.genrank("GenRank.com")} 질문 {page.questions(age)}</p>
 <ul class="rows">{ai_items(page, age, region)}</ul></details></section>'''
     title = "AI가 권한 책, 우리 아이들이 빌린 책" if page.path == "" else f"AI 추천에 빠진 {picked['name']} {who} 인기 책"
     names = ", ".join(r["name"] for r in unsaid[:3])
     return page.path, page.html(title, f"{head} {result}. {names} 등을 대출 카드에 담아 도서관에 가세요.", main)
+
+
+# ---------- 질문 화면 ----------
+def question_page(data: dict, age: dict, q: dict) -> tuple[str, str]:
+    """한 질문에 AI가 이번 주 말한 책을 전국 또래가 많이 빌린 순서로 놓는다."""
+    path = QUESTIONS[q["slug"]][0]
+    page, region = Page(data, path), age["regions"]["all"]
+    books = [{**b, "by": [x for x in b["by"] if x["question"] == q["slug"]]} for b in age["ai_books"]]
+    books = [b for b in books if b["by"]]
+    hit = sum(b["key"] in region["ai_rank"] for b in books)
+    who = AGE_WORD[age["id"]]
+    result = f"{hit}종이 {who}{josa(who, '이', '가')} 많이 빌린 200권 안에 있습니다" if hit else f"{who}{josa(who, '이', '가')} 많이 빌린 200권에 든 책은 없습니다"
+    others = "".join(f'<li><a href="{page.link(QUESTIONS[o["slug"]][0])}">{escape(o["text"])}</a><small>{AGE_BUTTON[a["id"]]}</small></li>'
+                     for a in data["ages"] for o in a["questions"] if o["slug"] != q["slug"])
+    main = f'''<section class="hero"><p class="asked">AI에게 물은 말: “{escape(q["text"])}”</p>
+<h1>AI가 말한 책 {len(books)}종 중 <em>{result}</em></h1>
+<p class="lead">AI가 권했고 또래도 많이 빌린 책부터 놓았습니다.</p></section>
+<section aria-labelledby="listTitle"><h2 id="listTitle">AI가 이 질문에 말한 책</h2>
+<p class="basis">{day(q["week"])} 주 측정, <a class="src" href="{config.GENRANK_QUESTION_PAGE.format(slug=q["slug"])}" target="_blank" rel="noopener">GenRank.com에서 이 질문 보기</a>. 놓은 순서는 전국 대출 순위이며 AI가 말한 순서나 책의 품질이 아닙니다. ‘4주 중’은 같은 나이에 물은 두 질문을 합쳐 셌습니다. 대출: {day(page.meta["loan_period"][0])}~{day(page.meta["loan_period"][1])}, 도서관 정보나루.</p>
+<ul class="rows">{ai_items(page, {**age, "ai_books": books}, region, len(books))}</ul></section>
+<section class="ask" aria-labelledby="askTitle"><h2 id="askTitle">다른 질문</h2><ul>{others}</ul>
+<p class="basis"><a href="{page.link(place_path("all", age["id"]))}">AI 추천에 빠진 {who} 인기 책 보기</a></p></section>'''
+    return path, page.html(f"“{q['text']}” AI가 말한 책, 또래는 빌렸을까",
+                           f"AI가 말한 책 {len(books)}종 중 {result}. 전국 도서관 대출 순위와 함께 봅니다.", main)
 
 
 # ---------- 책 화면 ----------
@@ -354,12 +424,18 @@ def book_page(data: dict, path: str, item: dict) -> tuple[str, str]:
                            f"{book['name']}({book.get('author') or ''})을 AI가 추천했는지, 지역별 또래가 도서관에서 얼마나 빌렸는지 보여 줍니다.", main)
 
 
-def main() -> None:
+def load() -> dict:
     data = json.loads(config.OUT_FILE.read_text())
     data["meta"]["genrank_books_name"] = ", ".join(Page.questions(a) for a in data["ages"])
+    return data
+
+
+def main() -> None:
+    data = load()
     pages = [place_page(data, age, code) for age in data["ages"] for code in age["regions"]]
+    pages += [question_page(data, age, q) for age in data["ages"] for q in age["questions"]]
     pages += [book_page(data, path, item) for path, item in collect_books(data).items()]
-    for folder in ["book", *PLACE.values()]:  # 지난 자료로 만든 화면은 이 스크립트가 만든 폴더만 지운다
+    for folder in ["book", "question", *PLACE.values()]:  # 지난 자료로 만든 화면은 이 스크립트가 만든 폴더만 지운다
         shutil.rmtree(SITE_DIR / folder, ignore_errors=True)
     for path, text in pages:
         (SITE_DIR / path).mkdir(parents=True, exist_ok=True)

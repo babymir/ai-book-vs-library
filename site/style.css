@@ -31,7 +31,7 @@ main { min-width: 0; }
 .hero { padding: 40px 0 36px; min-height: 330px; color: #fff; }
 .hero h1 { font-size: 40px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 700; text-wrap: balance; }
 .hero em { font-style: normal; color: var(--buff); }
-.lead { margin: 12px 0 24px; font-size: 18px; color: var(--mint); }
+.lead { text-wrap: balance; margin: 12px 0 24px; font-size: 18px; color: var(--mint); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid #ffffff66; border-radius: 6px; overflow: hidden; }
 .seg a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; color: #fff; font-weight: 600; text-decoration: none; }
@@ -53,7 +53,7 @@ section.hero { margin-top: 0; }
 .label { justify-self: start; margin: -34px 0 12px 8px; padding: 3px 8px; background: #fff; border: 1px solid var(--green); border-top-width: 5px; font-size: 13px; font-weight: 600; line-height: 1.3; z-index: 1; }
 .t { color: var(--ink); font-weight: 650; text-decoration: none; }
 a.t:hover { text-decoration: underline; }
-.vol { white-space: nowrap; }
+.vol, .keep { white-space: nowrap; }
 .pick-text { padding-bottom: 12px; line-height: 1.4; }
 .pick-text small { margin-top: 3px; }
 .add, .button, .card-actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--green); border-radius: 6px;
@@ -75,7 +75,8 @@ a.t:hover { text-decoration: underline; }
 .remove { min-height: 32px; padding: 0 4px; border: 0; background: none; color: #5d4a1c; font-size: 13px; text-decoration: underline; }
 .stamp { min-width: 72px; min-height: 44px; padding: 0 6px; border: 1px dashed #8a7434; border-radius: 6px; background: none; font-size: 14px; color: #5d4a1c; }
 .stamp.on { border: 2px solid var(--red); color: var(--red); font-size: 18px; font-weight: 800; transform: rotate(-7deg); }
-.card-actions { display: flex; gap: 8px; margin-top: 16px; }
+.card-bar { display: none; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .card-sum, .card-msg { margin-top: 10px; font-size: 14px; }
 
 /* 드러난 것 */
@@ -83,6 +84,14 @@ a.t:hover { text-decoration: underline; }
 .facts h2 { margin-bottom: 16px; }
 .fact h3 { font-size: 21px; line-height: 1.45; letter-spacing: -0.01em; max-width: 34em; }
 .fact p { margin-top: 12px; }
+details.fact { padding: 0; }
+details.fact[open] { padding-bottom: 24px; }
+details.fact summary { display: flex; gap: 16px; justify-content: space-between; align-items: center; padding: 18px 0; list-style: none; }
+details.fact summary::-webkit-details-marker { display: none; }
+details.fact summary::after { content: "펼치기"; flex: none; color: var(--green); font-size: 15px; font-weight: 600; }
+details.fact[open] summary::after { content: "접기"; }
+details.fact:last-child { border-bottom: 1px solid var(--line); }
+details.fact h3 { font-size: 18px; }
 .where { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; padding: 0; list-style: none; }
 .where span { color: var(--ink-2); font-size: 14px; }
 .names { width: 100%; margin-top: 14px; border-collapse: collapse; }
@@ -94,6 +103,11 @@ a.t:hover { text-decoration: underline; }
 .meter i { display: block; height: 100%; background: var(--mint); border-right: 2px solid var(--paper); }
 .fresh ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 12px 0 0; padding: 0; list-style: none; }
 .fresh li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+
+.ask ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ask li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.ask li a { flex: 1; padding: 13px 0; font-weight: 650; }
+.asked { margin-bottom: 10px; color: var(--mint); font-weight: 600; }
 
 /* 전체 목록 */
 summary { cursor: pointer; }
@@ -139,16 +153,40 @@ summary { cursor: pointer; }
   /* 추천 5권: 옆으로 넘기지 않고 한 줄에 한 권, 엄지로 바로 담기 */
   .picks { display: block; margin-top: 8px; }
   .picks li { grid-template: "cover text" 1fr "cover add" auto / 104px 1fr; gap: 0 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-  .picks .cover { grid-area: cover; }
-  .picks .label { grid-area: cover; align-self: end; margin: 0 0 8px 6px; }
+  .picks .cover { grid-area: cover; align-self: start; }
+  .picks .label { grid-area: cover; align-self: start; margin: 102px 0 0 6px; } /* 표지 높이 139px의 아래쪽 */
   .picks .pick-text { grid-area: text; }
   .picks .t { font-size: 18px; }
   .picks .add { grid-area: add; justify-self: start; min-width: 104px; min-height: 48px; }
   .card { position: static; max-height: none; }
+  /* 대출 카드: 화면 아래 띠. 담으면 책 이름이 바로 적히고, 누르면 펼쳐진다 */
+  .js body { padding-bottom: 64px; }
+  .js .card-link { display: none; }
+  .js .card { position: fixed; z-index: 6; top: auto; left: 0; right: 0; bottom: 0; margin: 0; padding: 0; overflow: visible; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 18px -8px #0005; }
+  .js .card-bar { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0 20px; border: 0; background: none; font-weight: 600; text-align: left; white-space: nowrap; }
+  .card-bar b { display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 4px; background: var(--green); color: #fff; text-align: center; }
+  .card-bar .last { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #5d4a1c; font-size: 15px; font-weight: 400; }
+  .card-bar .open { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+  .js .card-body { display: none; max-height: calc(100vh - 180px); max-height: calc(100dvh - 180px); overflow: auto; overscroll-behavior: contain; padding: 4px 20px 20px; border-top: 1px solid var(--buff-line); }
+  .js .is-open .card-body { display: block; }
+  .card-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .remove { min-height: 44px; padding: 0 8px; font-size: 14px; }
   .fact h3 { font-size: 19px; }
-  .fresh ul { grid-template-columns: 1fr; }
+  .fresh ul, .ask ul { grid-template-columns: 1fr; }
+  small .src { display: inline-block; padding: 5px 0; }
+  details.fact h3 { font-size: 17px; }
   .rows li { align-items: flex-start; }
   .book { padding: 24px 0; }
   .book-top { grid-template-columns: 112px 1fr; gap: 16px; }
   .book h1 { font-size: 24px; }
+}
+
+/* 인쇄: 대출 카드만 종이 한 장에 */
+@media print {
+  .bar, .notice, main, .foot, .card-bar, .card-actions, .card-msg, .card-hint, .remove { display: none !important; }
+  .shell { display: block; padding: 0; }
+  .shell::before { display: none; }
+  .js .card, .card { position: static; max-height: none; overflow: visible; margin: 0; padding: 20px; border: 1px solid var(--buff-line); box-shadow: none; }
+  .js .card-body { display: block; max-height: none; overflow: visible; padding: 0; border: 0; }
+  .stamp:not(.on) { visibility: hidden; }
 }
