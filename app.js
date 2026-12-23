@@ -49,6 +49,8 @@ function drawCard() {
   const empty = () => el("tr", { class: "empty" }, el("td"), el("td"));
   $("cardRows").replaceChildren(...(n ? card.items.map(cardRow) : Array.from({ length: 4 }, empty)));
   $("cardCount").textContent = n;
+  $("cardBarCount").textContent = n;
+  $("cardLast").textContent = n ? `『${card.title(card.items[n - 1])}』` : "담은 책이 여기에 적힙니다";
   $("cardHint").hidden = n > 0;
   $("cardActions").hidden = !n;
   $("cardSum").hidden = !read;
@@ -58,6 +60,27 @@ function drawCard() {
     b.setAttribute("aria-pressed", String(on));
     b.textContent = on ? "담음" : "담기";
   });
+}
+
+/** 휴대폰: 화면 아래 띠를 펼치거나 접는다. 넓은 화면에서는 띠가 보이지 않고 카드가 늘 펼쳐져 있다. */
+function openCard(open) {
+  $("card").classList.toggle("is-open", open);
+  $("cardBar").setAttribute("aria-expanded", String(open));
+  $("cardOpen").textContent = open ? "접기" : "펼치기";
+}
+
+async function saveImage() {
+  try {
+    const file = new File([await cardImage(card)], "대출카드.png", { type: "image/png" });
+    const phone = matchMedia("(pointer: coarse)").matches;
+    if (phone && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    const link = el("a", { href: URL.createObjectURL(file), download: file.name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    $("cardMsg").textContent = "대출 카드를 그림으로 저장했습니다.";
+  } catch (e) {
+    if (e.name !== "AbortError") $("cardMsg").textContent = "그림을 만들지 못했습니다. ‘가족에게 보내기’로 글을 보내 주세요.";
+  }
 }
 
 async function sendCard() {
@@ -139,7 +162,14 @@ function startPage() {
 document.addEventListener("click", (e) => {
   const add = e.target.closest(".add");
   if (add) { card.toggle(JSON.parse(add.dataset.book)); drawCard(); }
+  else if (e.target.isConnected && !e.target.closest(".card")) openCard(false);
 });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("card").classList.contains("is-open")) { openCard(false); $("cardBar").focus(); }
+});
+$("cardBar").addEventListener("click", () => openCard(!$("card").classList.contains("is-open")));
+$("cardImage").addEventListener("click", saveImage);
+$("cardPrint").addEventListener("click", () => window.print());
 window.addEventListener("popstate", () => { if ($("place")) go(location.href, false); });
 $("cardSend").addEventListener("click", sendCard);
 $("cardClear").addEventListener("click", () => {

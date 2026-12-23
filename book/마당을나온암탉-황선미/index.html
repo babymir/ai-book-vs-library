@@ -39,17 +39,20 @@
 <p><a href="../../">우리 동네 인기 책 보기</a></p></article>
 </main>
 <aside class="card" id="card" aria-label="대출 카드">
+<button type="button" class="card-bar" id="cardBar" aria-expanded="false" aria-controls="cardBody"><span>대출 카드 <b id="cardBarCount">0</b></span><span class="last" id="cardLast"></span><span class="open" id="cardOpen">펼치기</span></button>
+<div class="card-body" id="cardBody">
 <h2>대출 카드</h2>
 <p class="card-hint" id="cardHint">마음에 드는 책의 ‘담기’를 누르면 여기에 적힙니다. 다 읽으면 도장을 찍어 주세요.</p>
 <table><thead><tr><th scope="col">책 이름과 분류 번호</th><th scope="col">읽은 날</th></tr></thead><tbody id="cardRows"><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr></tbody></table>
 <p class="card-sum" id="cardSum" hidden></p>
-<div class="card-actions" id="cardActions" hidden><button type="button" id="cardSend" class="primary">가족에게 보내기</button><button type="button" id="cardClear">비우기</button></div>
+<div class="card-actions" id="cardActions" hidden><button type="button" id="cardSend" class="primary">가족에게 보내기</button><button type="button" id="cardImage">그림으로 저장</button><button type="button" id="cardPrint">인쇄</button><button type="button" id="cardClear">비우기</button></div>
 <p class="card-msg" id="cardMsg" role="status"></p>
 <noscript><p class="card-msg">대출 카드는 자바스크립트를 켜야 쓸 수 있습니다. 책 목록은 그대로 볼 수 있습니다.</p></noscript>
+</div>
 </aside>
 </div>
 <footer class="foot">
-<nav aria-label="지역별 화면"><ul class="places"><li>전국 <a href="../../all/baby/">0~5세</a> <a href="../../">초등학생</a></li><li>서울 <a href="../../seoul/baby/">0~5세</a> <a href="../../seoul/school/">초등학생</a></li><li>부산 <a href="../../busan/baby/">0~5세</a> <a href="../../busan/school/">초등학생</a></li><li>대구 <a href="../../daegu/baby/">0~5세</a> <a href="../../daegu/school/">초등학생</a></li><li>인천 <a href="../../incheon/baby/">0~5세</a> <a href="../../incheon/school/">초등학생</a></li><li>광주 <a href="../../gwangju/baby/">0~5세</a> <a href="../../gwangju/school/">초등학생</a></li><li>대전 <a href="../../daejeon/baby/">0~5세</a> <a href="../../daejeon/school/">초등학생</a></li><li>울산 <a href="../../ulsan/baby/">0~5세</a> <a href="../../ulsan/school/">초등학생</a></li><li>세종 <a href="../../sejong/baby/">0~5세</a> <a href="../../sejong/school/">초등학생</a></li><li>경기 <a href="../../gyeonggi/baby/">0~5세</a> <a href="../../gyeonggi/school/">초등학생</a></li><li>강원 <a href="../../gangwon/baby/">0~5세</a> <a href="../../gangwon/school/">초등학생</a></li><li>충북 <a href="../../chungbuk/baby/">0~5세</a> <a href="../../chungbuk/school/">초등학생</a></li><li>충남 <a href="../../chungnam/baby/">0~5세</a> <a href="../../chungnam/school/">초등학생</a></li><li>전북 <a href="../../jeonbuk/baby/">0~5세</a> <a href="../../jeonbuk/school/">초등학생</a></li><li>전남 <a href="../../jeonnam/baby/">0~5세</a> <a href="../../jeonnam/school/">초등학생</a></li><li>경북 <a href="../../gyeongbuk/baby/">0~5세</a> <a href="../../gyeongbuk/school/">초등학생</a></li><li>경남 <a href="../../gyeongnam/baby/">0~5세</a> <a href="../../gyeongnam/school/">초등학생</a></li><li>제주 <a href="../../jeju/baby/">0~5세</a> <a href="../../jeju/school/">초등학생</a></li></ul></nav>
+<nav aria-label="지역별 화면" id="places"><ul class="places"><li>전국 <a href="../../all/baby/">0~5세</a> <a href="../../">초등학생</a></li><li>서울 <a href="../../seoul/baby/">0~5세</a> <a href="../../seoul/school/">초등학생</a></li><li>부산 <a href="../../busan/baby/">0~5세</a> <a href="../../busan/school/">초등학생</a></li><li>대구 <a href="../../daegu/baby/">0~5세</a> <a href="../../daegu/school/">초등학생</a></li><li>인천 <a href="../../incheon/baby/">0~5세</a> <a href="../../incheon/school/">초등학생</a></li><li>광주 <a href="../../gwangju/baby/">0~5세</a> <a href="../../gwangju/school/">초등학생</a></li><li>대전 <a href="../../daejeon/baby/">0~5세</a> <a href="../../daejeon/school/">초등학생</a></li><li>울산 <a href="../../ulsan/baby/">0~5세</a> <a href="../../ulsan/school/">초등학생</a></li><li>세종 <a href="../../sejong/baby/">0~5세</a> <a href="../../sejong/school/">초등학생</a></li><li>경기 <a href="../../gyeonggi/baby/">0~5세</a> <a href="../../gyeonggi/school/">초등학생</a></li><li>강원 <a href="../../gangwon/baby/">0~5세</a> <a href="../../gangwon/school/">초등학생</a></li><li>충북 <a href="../../chungbuk/baby/">0~5세</a> <a href="../../chungbuk/school/">초등학생</a></li><li>충남 <a href="../../chungnam/baby/">0~5세</a> <a href="../../chungnam/school/">초등학생</a></li><li>전북 <a href="../../jeonbuk/baby/">0~5세</a> <a href="../../jeonbuk/school/">초등학생</a></li><li>전남 <a href="../../jeonnam/baby/">0~5세</a> <a href="../../jeonnam/school/">초등학생</a></li><li>경북 <a href="../../gyeongbuk/baby/">0~5세</a> <a href="../../gyeongbuk/school/">초등학생</a></li><li>경남 <a href="../../gyeongnam/baby/">0~5세</a> <a href="../../gyeongnam/school/">초등학생</a></li><li>제주 <a href="../../jeju/baby/">0~5세</a> <a href="../../jeju/school/">초등학생</a></li></ul></nav>
 <p><b>출처: <a href="https://www.genrank.com/ko-kr/c/content-books-children" target="_blank" rel="noopener">GenRank.com</a></b> (AI 답 측정, 방법 7.2) · <a href="https://www.data4library.kr" target="_blank" rel="noopener">도서관 정보나루</a> (공공도서관 대출 기록) · 자료 갱신 2026-12-22</p>
 <details><summary>어떻게 셌나요</summary><ul>
 <li>‘AI 답에 없음’은 <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general" target="_blank" rel="noopener">‘3~5세 아이 그림책 추천해 줘’</a>, <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general-3" target="_blank" rel="noopener">‘한국 작가 창작 그림책 추천해 줘’</a>, <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general-2" target="_blank" rel="noopener">‘초등학생 필독서 추천해 줘’</a>, <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general-4" target="_blank" rel="noopener">‘아이들이 좋아하는 학습만화 추천해 줘’</a> 질문에 4주 동안 나온 답 모두에서 책 이름을 찾지 못했다는 뜻입니다. 다르게 물으면 나올 수도 있습니다. 권 번호만 다르거나 같은 시리즈·자매 책이 나왔으면 ‘없음’으로 세지 않습니다.</li>
@@ -62,6 +65,7 @@
 <p>방학 동안 아이에게 권해 줄 책을 찾다가 만들었습니다. 개인 참가작 · <a href="https://github.com/babymir/ai-book-vs-library" target="_blank" rel="noopener">코드</a></p>
 </footer>
 <script src="../../card.js"></script>
+<script src="../../card_image.js"></script>
 <script src="../../app.js"></script>
 </body>
 </html>

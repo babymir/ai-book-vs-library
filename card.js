@@ -1,5 +1,6 @@
 // 대출 카드: 고른 책과 읽은 날을 이 브라우저에만 저장한다
 "use strict";
+document.documentElement.classList.add("js"); // 휴대폰에서 대출 카드를 화면 아래 띠로 바꾼다. 스크립트가 없으면 본문 끝의 보통 카드로 남는다
 
 const CARD_KEY = "ai-book-note";
 const FIELDS = ["name", "vol", "author", "class_no", "url", "read"];
