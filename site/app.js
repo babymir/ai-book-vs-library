@@ -14,9 +14,16 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-/** 안내문은 HTML에 있고 필요할 때 하나만 보인다. */
-function notice(id) {
-  for (const name of ["msgLoading", "msgSlow", "msgError"]) $(name).hidden = name !== id;
+/** 기다림·늦음·실패·오래된 자료를 알린다. 알릴 것이 없으면 비워 둔다. */
+function notice(kind, url = "") {
+  const [y, m, d] = document.querySelector(".shell").dataset.built.split("-").map(Number);
+  const text = {
+    loading: ["책을 찾는 중입니다…"],
+    slow: ["응답이 늦어지고 있습니다. 조금만 기다려 주세요."],
+    error: ["불러오지 못했습니다. 인터넷 연결을 확인하고 ", el("a", { href: url }, "다시 불러오기"), "를 눌러 주세요. 담아 둔 책은 그대로 있습니다."],
+    old: [`이 자료는 ${y}년 ${m}월 ${d}일에 만든 것입니다. 새 자료로 바꾸는 일이 늦어지고 있습니다.`],
+  }[kind];
+  $("notice").replaceChildren(...(text ? [el("p", {}, ...text)] : []));
 }
 
 // ---------- 표지 ----------
@@ -122,9 +129,9 @@ function sinceLastVisit() {
 
 // ---------- 지역·나이 바꾸기 ----------
 async function go(url, push = true) {
-  notice("msgLoading");
+  notice("loading");
   const stop = new AbortController();
-  const slow = setTimeout(() => notice("msgSlow"), SLOW_MS);
+  const slow = setTimeout(() => notice("slow"), SLOW_MS);
   const giveUp = setTimeout(() => stop.abort(), GIVE_UP_MS);
   try {
     const res = await fetch(url, { signal: stop.signal });
@@ -143,8 +150,7 @@ async function go(url, push = true) {
   } catch (e) {
     const back = $("place") && [...$("place").options].find((o) => o.defaultSelected);
     if (back) back.selected = true; // 실패하면 고른 지역을 보이는 화면과 맞춘다
-    $("msgError").querySelector("a").href = url;
-    notice("msgError");
+    notice("error", url);
   } finally {
     clearTimeout(slow);
     clearTimeout(giveUp);
@@ -177,6 +183,6 @@ $("cardClear").addEventListener("click", () => {
   card.clear(); $("cardMsg").textContent = ""; drawCard();
 });
 const age = (Date.now() - new Date(document.querySelector(".shell").dataset.built)) / 86400000;
-$("msgOld").hidden = age < OLD_DAYS;
+if (age >= OLD_DAYS) notice("old");
 card.load();
 startPage();

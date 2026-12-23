@@ -10,6 +10,7 @@ import re
 import sys
 
 import config
+import frame
 import pages
 from build import past_weeks, popular_loans, question_results
 from facts import said_by_ai
@@ -25,9 +26,9 @@ def check_pages(data: dict, wrong: list[str]) -> int:
     for age in data["ages"]:
         for code, region in age["regions"].items():
             rows = (region["loans"] or age["regions"]["all"]["loans"])
-            html = (pages.SITE_DIR / pages.place_path(code, age["id"]) / "index.html").read_text()
+            html = (frame.SITE_DIR / frame.place_path(code, age["id"]) / "index.html").read_text()
             shown = re.findall(r'<li><span class="no">(\d+)</span><div><a class="t" href="[^"]+">(.*?)</a><small>.*? · ([\d,]+)건', html)
-            want = [(str(r["rank"]), pages.Page.title(r), f'{r["loans"]:,}') for r in rows]
+            want = [(str(r["rank"]), frame.Page.title(r), f'{r["loans"]:,}') for r in rows]
             picks = html.split('<ol class="picks">')[1].split("</ol>")[0].count("<li>")
             none = sum(not said_by_ai(r) for r in rows[:pages.TOP])
             count += len(rows) + 2
@@ -43,7 +44,7 @@ def check_questions(data: dict, wrong: list[str]) -> int:
     count = 0
     for age in data["ages"]:
         for q in age["questions"]:
-            html = (pages.SITE_DIR / pages.QUESTIONS[q["slug"]][0] / "index.html").read_text()
+            html = (frame.SITE_DIR / frame.QUESTIONS[q["slug"]][0] / "index.html").read_text()
             books = [b for b in age["ai_books"] if any(x["question"] == q["slug"] for x in b["by"])]
             hit = sum(b["key"] in age["regions"]["all"]["ai_rank"] for b in books)
             shown = html.split('<ul class="rows">')[1].split("</ul>")[0].count("<li>")

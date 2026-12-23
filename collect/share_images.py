@@ -8,6 +8,7 @@ import json
 import re
 from html import escape
 
+import frame
 import pages
 from facts import said_by_ai
 
@@ -23,7 +24,7 @@ li span{overflow:hidden;text-overflow:ellipsis}li small{font-size:19px;font-weig
 
 def picture(heading: str, books: list[tuple[str, str]]) -> str:
     rows = "".join(f"<li><span>{escape(name)}</span><small>{escape(note)}</small></li>" for name, note in books[:ROWS])
-    return f"""<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="{pages.FONT_URL}"><style>{STYLE}</style>
+    return f"""<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="{frame.FONT_URL}"><style>{STYLE}</style>
 <div><p>AI가 권한 책, 우리 아이들이 빌린 책</p><h1>{heading}</h1><p>출처: GenRank.com, 도서관 정보나루</p></div>
 <div class="card"><h2>대출 카드</h2><ul>{rows}</ul></div>"""
 
@@ -54,8 +55,8 @@ def main() -> None:
     from playwright.sync_api import sync_playwright  # 이 스크립트만 쓰는 도구
 
     data = pages.load()
-    pages.SHARE_DIR.mkdir(exist_ok=True)
-    pages.SHARE_MADE.unlink(missing_ok=True)  # 도중에 멈추면 지난 그림을 쓰지 않게
+    frame.SHARE_DIR.mkdir(exist_ok=True)
+    frame.SHARE_MADE.unlink(missing_ok=True)  # 도중에 멈추면 지난 그림을 쓰지 않게
     with sync_playwright() as p:
         browser = p.chromium.launch()
         tab = browser.new_page(viewport=SIZE)
@@ -63,10 +64,10 @@ def main() -> None:
         for path, html in items.items():
             tab.set_content(html, wait_until="networkidle")
             tab.evaluate("document.fonts.ready")
-            tab.screenshot(path=pages.SHARE_DIR / pages.share_name(path))
+            tab.screenshot(path=frame.SHARE_DIR / frame.share_name(path))
         browser.close()
-    pages.SHARE_MADE.write_text(json.dumps({"built": data["meta"]["built"]}))
-    print(f"공유 그림 {len(items)}개를 만들었습니다: {pages.SHARE_DIR}")
+    frame.SHARE_MADE.write_text(json.dumps({"built": data["meta"]["built"]}))
+    print(f"공유 그림 {len(items)}개를 만들었습니다: {frame.SHARE_DIR}")
     pages.main()
 
 

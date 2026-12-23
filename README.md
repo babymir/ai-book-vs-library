@@ -52,11 +52,39 @@
   - 정보나루가 자료를 주지 않은 지역은 알리고 전국 기록을 보여 줍니다. 기록이 적은 지역도 알립니다.
   - 표지를 못 불러오면 책 이름을 적은 칸을 보여 줍니다. 자료가 열흘 넘게 오래되면 알립니다.
 
+## 화면마다 다른 주소·제목·공유 그림
+
+만든 화면은 `gh-pages` 브랜치에 있고 모두 [sitemap.xml](https://babymir.github.io/ai-book-vs-library/sitemap.xml)에 들어 있습니다. 제목·설명·공유 그림은 `collect/frame.py`의 `Page.html`이 화면마다 따로 답니다.
+
+| 주소 | title | og:image |
+|---|---|---|
+| [`/seoul/school/`](https://babymir.github.io/ai-book-vs-library/seoul/school/) | AI 추천에 빠진 서울 초등학생 인기 책 | [`share/seoul-school.png`](https://babymir.github.io/ai-book-vs-library/share/seoul-school.png) |
+| [`/busan/baby/`](https://babymir.github.io/ai-book-vs-library/busan/baby/) | AI 추천에 빠진 부산 0~5세 아이 인기 책 | [`share/busan-baby.png`](https://babymir.github.io/ai-book-vs-library/share/busan-baby.png) |
+| [`/question/must-read/`](https://babymir.github.io/ai-book-vs-library/question/must-read/) | “초등학생 필독서 추천해 줘” AI가 말한 책, 또래는 빌렸을까 | [`share/question-must-read.png`](https://babymir.github.io/ai-book-vs-library/share/question-must-read.png) |
+| [`/question/learning-comic/`](https://babymir.github.io/ai-book-vs-library/question/learning-comic/) | “아이들이 좋아하는 학습만화 추천해 줘” AI가 말한 책, 또래는 빌렸을까 | [`share/question-learning-comic.png`](https://babymir.github.io/ai-book-vs-library/share/question-learning-comic.png) |
+| [`/question/picture-book/`](https://babymir.github.io/ai-book-vs-library/question/picture-book/) | “3~5세 아이 그림책 추천해 줘” AI가 말한 책, 또래는 빌렸을까 | [`share/question-picture-book.png`](https://babymir.github.io/ai-book-vs-library/share/question-picture-book.png) |
+| [`/question/korean-picture-book/`](https://babymir.github.io/ai-book-vs-library/question/korean-picture-book/) | “한국 작가 창작 그림책 추천해 줘” AI가 말한 책, 또래는 빌렸을까 | [`share/question-korean-picture-book.png`](https://babymir.github.io/ai-book-vs-library/share/question-korean-picture-book.png) |
+
+책 화면도 책마다 제목과 설명이 다르고, 공유 그림은 공통 그림(`share.png`)을 씁니다.
+
+## GenRank.com으로 가는 링크가 붙은 곳
+
+| 화면의 데이터 | 옆에 붙은 링크 |
+|---|---|
+| AI 추천에 빠진 책 5권 | 책마다 그 나이에 물은 질문 두 개 |
+| 이번 주 AI 답에 새로 나온 책, AI가 권한 책 목록 | 그 책이 나온 질문 |
+| 또래가 많이 빌린 책 목록 | AI가 말한 책은 그 책이 나온 질문, 아니면 질문 두 개 |
+| 질문별 화면 | 그 질문 |
+| 책별 화면 | 그 나이에 물은 질문 두 개와 어린이책 분야 |
+
+연결한 페이지: [그림책](https://www.genrank.com/ko-kr/q/books-children-best-general), [한국 창작 그림책](https://www.genrank.com/ko-kr/q/books-children-best-general-3), [필독서](https://www.genrank.com/ko-kr/q/books-children-best-general-2), [학습만화](https://www.genrank.com/ko-kr/q/books-children-best-general-4) 질문과 [어린이책 분야](https://www.genrank.com/ko-kr/c/content-books-children). 링크를 만드는 곳은 `collect/frame.py`의 `Page.asked`입니다.
+
 ## 화면을 이렇게 정한 이유
 
 - **순서**: 도서관에 가기 전에 여는 화면이라 빌릴 책 5권이 맨 먼저, 그다음이 견줘 본 결과, 근거가 되는 긴 목록은 접어서 맨 뒤에 둡니다.
-- **색**: 도서관에서 보던 물건에서 가져왔습니다. 짙은 초록은 책등, 누런색은 대출 카드, 빨강은 날짜 도장입니다. 빨강은 도장과 'AI 답에 없음', AI가 틀리게 부른 이름처럼 눈에 띄어야 하는 곳에만 씁니다.
+- **색**: 도서관에서 보던 물건에서 가져왔습니다. 짙은 초록(`#24513c`)은 책등, 누런색(`#f5e6bf`)은 대출 카드, 빨강(`#a8321f`)은 날짜 도장, 바탕(`#faf8f3`)은 종이입니다. 그라데이션과 이모지는 쓰지 않습니다. 빨강은 도장과 'AI 답에 없음', AI가 틀리게 부른 이름처럼 눈에 띄어야 하는 곳에만 씁니다.
 - **글꼴**: Pretendard 하나만 쓰고 크기와 굵기로 구분합니다. 휴대폰 본문은 16px, 덧붙이는 글은 14px입니다.
+- **여백과 순서(휴대폰)**: 좌우 여백 20px, 구역 사이 28px입니다. 표지 104px 옆에 제목·지은이·대출 순위·담기를 세로로 놓아 한 손으로 고를 수 있게 했습니다. 정한 값은 `site/style.css`의 `@media (max-width: 900px)`에 있습니다.
 - **누르는 곳**: 담기·지우기·도장 단추는 휴대폰에서 높이가 44px 이상입니다.
 - **분류 번호**: 책등의 청구기호 라벨처럼 표지 위에 붙였습니다. 서가에서 책을 찾을 때 쓰는 번호입니다.
 
@@ -74,7 +102,7 @@
 
 - 도서관 정보나루 Open API: 인기대출도서(`loanItemSrch`, 나이·시도·기간), 도서 검색(`srchBooks`)
 - 정보나루 사무국 [공개 답변](https://www.data4library.kr/question/4604)(2026-11-04)에 따라 출처를 표기해 사용합니다.
-- **표지 조건**: 같은 답변에서 영리 서비스에는 표지 이미지 주소를 쓸 수 없다고 했습니다. 이 화면은 광고·판매가 없는 개인 작품이라 표지를 보여 주며, 저장·재배포하지 않습니다. 영리 서비스에 옮겨 쓰려면 표지를 빼야 합니다(`collect/pages.py`의 `cover`가 표지 대신 책 이름을 적은 칸을 그립니다).
+- **표지 조건**: 같은 답변에서 영리 서비스에는 표지 이미지 주소를 쓸 수 없다고 했습니다. 이 화면은 광고·판매가 없는 개인 작품이라 표지를 보여 주며, 저장·재배포하지 않습니다. 영리 서비스에 옮겨 쓰려면 표지를 빼야 합니다(`collect/frame.py`의 `cover`가 표지 대신 책 이름을 적은 칸을 그립니다).
 
 ## 책을 잇는 방법
 
