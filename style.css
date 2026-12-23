@@ -32,6 +32,7 @@ main { min-width: 0; }
 .hero h1 { font-size: 40px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 700; text-wrap: balance; }
 .hero em { font-style: normal; color: var(--buff); }
 .lead { text-wrap: balance; margin: 12px 0 24px; font-size: 18px; color: var(--mint); }
+.weekly { margin-top: 16px; font-size: 15px; color: var(--mint); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid #ffffff66; border-radius: 6px; overflow: hidden; }
 .seg a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; color: #fff; font-weight: 600; text-decoration: none; }
