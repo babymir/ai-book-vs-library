@@ -17,6 +17,7 @@ from frame import (
     book_path,
     day,
     josa,
+    model_name,
     models,
     Page,
     PLACE,
@@ -50,6 +51,33 @@ def controls(page: Page, code: str, age_id: str) -> str:
                       f'{config.REGIONS["" if c == "all" else c]}</option>' for c in PLACE)
     return f'''<div class="controls"><nav class="seg" aria-label="아이 나이">{ages}</nav>
 <label>사는 곳 <select id="place">{options}</select></label></div>'''
+
+
+def example_answer(age: dict) -> tuple[str, str, list[str]]:
+    """붙여 넣기 예시: 이번 주 한 AI가 한 질문에 실제로 말한 책 이름(부른 그대로).
+    확인 결과가 고루 보이게, 틀리게 부른 이름이 있고 또래가 빌린 책이 많은 답을 고른다. 반환: (AI, 질문, 책 이름들)."""
+    popular = age["regions"]["all"]["ai_rank"]
+    wrong = {w["said"] for w in age["facts"]["wrong"]}
+    said: dict[tuple, list[tuple]] = {}
+    for b in age["ai_books"]:
+        for x in b["by"]:
+            name = b.get("said") or b["name"]
+            said.setdefault((x["model"], x["question"]), []).append((x["rank"] or 99, name, b["key"] in popular, name in wrong))
+    (model, slug), rows = max(sorted(said.items()), key=lambda kv: (any(r[3] for r in kv[1]), sum(r[2] for r in kv[1])))
+    return model_name(model), slug, [r[1] for r in sorted(rows)]
+
+
+def paste_box(page: Page, age: dict, code: str, place: str) -> str:
+    ai, slug, books = example_answer(age)
+    asked = next(q["text"] for q in age["questions"] if q["slug"] == slug)
+    return f'''<section class="paste" aria-labelledby="pasteTitle"><h2 id="pasteTitle">AI에게 받은 책 목록 확인하기</h2>
+<form id="pasteBox" data-age="{age["id"]}" data-code="{code}" data-place="{place}" data-who="{AGE_WORD[age["id"]]}">
+<label for="pasteText">ChatGPT나 Gemini의 답을 그대로 붙여 넣으세요. {place} 또래도 빌리는 책인지, 이름이 맞는지 한 권씩 알려 드립니다.</label>
+<textarea id="pasteText" rows="4" maxlength="20000" placeholder="1. 알사탕 (백희나)&#10;2. 이상한 어머니 (백희나)"></textarea>
+<p class="paste-actions"><button type="submit" class="button primary">확인하기</button><button type="button" class="button" id="pasteExample" data-books='{escape(json.dumps(books, ensure_ascii=False))}'>{ai}의 이번 주 답으로 해 보기</button></p>
+<p class="basis">붙여 넣은 글은 이 브라우저 안에서만 확인하고 어디에도 보내지 않습니다. 예시는 {day(page.meta["week"])} 주 ‘{escape(asked)}’에 {ai}{josa(ai, "이", "가")} 말한 책입니다. GenRank.com 질문 {page.ask(slug)}</p>
+<noscript><p class="warn">이 확인은 자바스크립트를 켜야 쓸 수 있습니다. 아래 책 목록은 그대로 볼 수 있습니다.</p></noscript>
+</form><div id="pasteResult" aria-live="polite"></div></section>'''
 
 
 def fact_missed(page: Page, age: dict) -> tuple[str, str] | None:
@@ -144,11 +172,12 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
     result = f"{none}종은 AI가 {weeks}주 내내 말하지 않았습니다" if none else "AI 답에 없던 책은 없습니다"
     main = f'''<section class="hero">
 <h1>{head} <em>{result}</em></h1>
-<p class="lead">AI 추천에 빠진 우리 동네 인기 책을 골라 도서관에 갑니다.</p>
+<p class="lead">AI에게 받은 책 목록을 확인하고, 빠진 우리 동네 인기 책까지 골라 도서관에 갑니다.</p>
 {controls(page, code, age["id"])}
 <p class="weekly">{day(page.meta["week"])} 주 AI 답까지 반영했습니다. {page.next_day()} 월요일에 새 자료로 바뀝니다.</p>
 </section>
 {warn}
+{paste_box(page, age, code if picked["loans"] else "all", place)}
 <p class="since" id="since" data-place="{place_path(code, age["id"]) or "home"}" data-books='{escape(json.dumps([r["name"] for r in unsaid[:PICKS]], ensure_ascii=False))}' hidden></p>
 <section aria-labelledby="picksTitle"><h2 id="picksTitle">AI 추천에 빠진 {place} 인기 책</h2>
 <ol class="picks">{picks}</ol>

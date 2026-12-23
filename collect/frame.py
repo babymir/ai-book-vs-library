@@ -171,6 +171,8 @@ class Page:
 {self.foot()}
 <script src="{self.root}card.js"></script>
 <script src="{self.root}card_image.js"></script>
+<script src="{self.root}paste_match.js"></script>
+<script src="{self.root}paste.js"></script>
 <script src="{self.root}app.js"></script>
 </body>
 </html>

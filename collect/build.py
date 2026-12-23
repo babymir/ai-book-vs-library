@@ -197,6 +197,8 @@ def main() -> None:
     write_review(review, unknown)
     config.OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     config.OUT_FILE.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    import paste_index  # 이 파일의 함수를 쓰므로 여기서 부른다
+    paste_index.main()
     pages.main()
     print(f"저장: {config.OUT_FILE} ({config.OUT_FILE.stat().st_size // 1024}KB)", file=sys.stderr)
 
