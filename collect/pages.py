@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 import config
 from facts import said_by_ai
+from shelf import shelf, shelf_page
 from frame import (
     AGE_BUTTON,
     AGE_WORD,
@@ -149,7 +150,7 @@ def question_links(page: Page, data: dict) -> str:
                    for a in data["ages"] for q in a["questions"])
 
 
-def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
+def place_page(data: dict, age: dict, code: str, index: list[dict]) -> tuple[str, str]:
     page = Page(data, place_path(code, age["id"]))
     picked, whole = age["regions"][code], age["regions"]["all"]
     region = picked if picked["loans"] else whole
@@ -172,16 +173,17 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
     result = f"{none}종은 AI가 {weeks}주 내내 말하지 않았습니다" if none else "AI 답에 없던 책은 없습니다"
     main = f'''<section class="hero">
 <h1>{head} <em>{result}</em></h1>
-<p class="lead">AI에게 받은 책 목록을 확인하고, 빠진 우리 동네 인기 책까지 골라 도서관에 갑니다.</p>
+<p class="lead">AI가 권했지만 찾지 못한 책은 거르고, 빠뜨린 우리 동네 인기 책을 골라 도서관에 갑니다.</p>
 {controls(page, code, age["id"])}
 <p class="weekly">{day(page.meta["week"])} 주 AI 답까지 반영했습니다. {page.next_day()} 월요일에 새 자료로 바뀝니다.</p>
 </section>
 {warn}
-{paste_box(page, age, code if picked["loans"] else "all", place)}
+{shelf(page, index, age["id"], code if picked["loans"] else "all")}
 <p class="since" id="since" data-place="{place_path(code, age["id"]) or "home"}" data-books='{escape(json.dumps([r["name"] for r in unsaid[:PICKS]], ensure_ascii=False))}' hidden></p>
 <section aria-labelledby="picksTitle"><h2 id="picksTitle">AI 추천에 빠진 {place} 인기 책</h2>
 <ol class="picks">{picks}</ol>
 <p class="basis">{page.basis(age)}</p></section>
+{paste_box(page, age, code if picked["loans"] else "all", place)}
 <section class="facts" aria-labelledby="factsTitle"><h2 id="factsTitle">견줘 보니 드러난 것</h2>
 {facts(page, data, age)}</section>
 <section class="fresh" aria-labelledby="freshTitle"><h2 id="freshTitle">이번 주 AI 답에 새로 나온 책</h2>
@@ -198,7 +200,8 @@ def place_page(data: dict, age: dict, code: str) -> tuple[str, str]:
 <ul class="rows">{ai_items(page, age, region)}</ul></details></section>'''
     title = "AI가 권한 책, 우리 아이들이 빌린 책" if page.path == "" else f"AI 추천에 빠진 {picked['name']} {who} 인기 책"
     names = ", ".join(r["name"] for r in unsaid[:3])
-    return page.path, page.html(title, f"{head} {result}. {names} 등을 대출 카드에 담아 도서관에 가세요.", main)
+    note = "" if picked["loans"] else f"{picked['name']}{josa(picked['name'], '은', '는')} 이번 대출 자료가 없어 전국 기록을 보여 드립니다. "
+    return page.path, page.html(title, f"{note}{head} {result}. {names} 등을 대출 카드에 담아 도서관에 가세요.", main)
 
 
 # ---------- 질문 화면 ----------
@@ -280,10 +283,12 @@ def load() -> dict:
 
 def main() -> None:
     data = load()
-    pages = [place_page(data, age, code) for age in data["ages"] for code in age["regions"]]
+    index = json.loads(config.INDEX_FILE.read_text())["books"]
+    pages = [shelf_page(data, index)]
+    pages += [place_page(data, age, code, index) for age in data["ages"] for code in age["regions"]]
     pages += [question_page(data, age, q) for age in data["ages"] for q in age["questions"]]
     pages += [book_page(data, path, item) for path, item in collect_books(data).items()]
-    for folder in ["book", "question", *PLACE.values()]:  # 지난 자료로 만든 화면은 이 스크립트가 만든 폴더만 지운다
+    for folder in ["book", "question", "not-found", *PLACE.values()]:  # 지난 자료로 만든 화면은 이 스크립트가 만든 폴더만 지운다
         shutil.rmtree(SITE_DIR / folder, ignore_errors=True)
     for path, text in pages:
         (SITE_DIR / path).mkdir(parents=True, exist_ok=True)

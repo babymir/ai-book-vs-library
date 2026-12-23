@@ -4,6 +4,7 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = APP_DIR / "cache"  # 받은 원본 응답(저장소에 올리지 않음)
 OUT_FILE = APP_DIR / "site" / "data" / "data.json"
+INDEX_FILE = OUT_FILE.parent / "books.json"  # 붙여 넣은 이름을 찾는 표
 
 # API 키: 환경변수 → 없으면 홈 폴더 설정 파일. 저장소·화면에는 절대 넣지 않는다.
 GENRANK_KEY_ENV = "GENRANK_API_KEY"

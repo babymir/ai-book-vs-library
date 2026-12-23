@@ -21,7 +21,7 @@ for (const [label, change] of [["원문 그대로", (t) => t], ["꾸밈 기호 �
     const all = new Set(a.all);
     want += answers.size;
     for (const k of answers) (found.includes(k) ? (got += 1) : missed.push(`${a.model}: ${k}`));
-    for (const k of answers) if (index.known(k)) { inLibrary += 1; if (found.includes(k)) linked += 1; }
+    for (const k of answers) if ((index.known(k) && !Object.hasOwn(index.lost, k))) { inLibrary += 1; if (found.includes(k)) linked += 1; }
     total += found.length;
     for (const k of found) if (!all.has(k)) { extra += 1; wrong.push(`${a.model}: ${k}`); }
   }

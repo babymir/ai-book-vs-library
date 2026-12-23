@@ -8,8 +8,10 @@ import json
 import re
 from html import escape
 
+import config
 import frame
 import pages
+import shelf
 from facts import said_by_ai
 
 SIZE = {"width": 1200, "height": 630}
@@ -22,22 +24,25 @@ li{height:96px;display:flex;flex-direction:column;justify-content:center;border-
 li span{overflow:hidden;text-overflow:ellipsis}li small{font-size:19px;font-weight:400;color:#5d4a1c}ul{margin:0;padding:0;list-style:none}"""
 
 
-def picture(heading: str, books: list[tuple[str, str]]) -> str:
+def picture(heading: str, books: list[tuple[str, str]], card: str = "대출 카드") -> str:
     rows = "".join(f"<li><span>{escape(name)}</span><small>{escape(note)}</small></li>" for name, note in books[:ROWS])
     return f"""<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="{frame.FONT_URL}"><style>{STYLE}</style>
 <div><p>AI가 권한 책, 우리 아이들이 빌린 책</p><h1>{heading}</h1><p>출처: GenRank.com, 도서관 정보나루</p></div>
-<div class="card"><h2>대출 카드</h2><ul>{rows}</ul></div>"""
+<div class="card"><h2>{card}</h2><ul>{rows}</ul></div>"""
 
 
 def pictures(data: dict) -> dict[str, str]:
     """화면 주소 → 그림 HTML. 제목은 화면의 h1을 그대로 쓴다."""
-    out = {}
+    index = json.loads(config.INDEX_FILE.read_text())["books"]
+    path, html = shelf.shelf_page(data, index)
+    lost = [(b["name"], f'{frame.model_name(b["model"])}: {b["author"]} 작가의 책') for b in shelf.LIST["books"]]
+    out = {path: picture(heading(html), lost, "찾지 못한 책")}
     for age in data["ages"]:
         whole = age["regions"]["all"]
         for code, picked in age["regions"].items():
             region = picked if picked["loans"] else whole
             books = [(r["name"], f'{region["name"]} 대출 {r["rank"]}위') for r in region["loans"] if not said_by_ai(r)]
-            path, html = pages.place_page(data, age, code)
+            path, html = pages.place_page(data, age, code, index)
             out[path] = picture(heading(html), books)
         for q in age["questions"]:
             said = [b for b in age["ai_books"] if any(x["question"] == q["slug"] for x in b["by"]) and b["key"] in whole["ai_rank"]]

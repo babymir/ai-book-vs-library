@@ -7,7 +7,7 @@ import json
 
 import config
 from build import popular_loans, question_results
-from paste_index import INDEX_FILE
+from config import INDEX_FILE
 from titles import author_names, normalize
 
 

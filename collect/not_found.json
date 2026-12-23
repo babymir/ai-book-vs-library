@@ -1,0 +1,22 @@
+{
+  "_설명": "AI가 지은이까지 말했지만 세 곳(도서관 정보나루, 국립중앙도서관, 예스24)에서 같은 이름의 책을 찾지 못한 것. 사람이 확인한 것만 적는다. quote=AI 답 원문 그대로, maybe=혹시 이 책을 말한 것인지, instead=우리 자료에 그 지은이의 책이 없을 때 대신 보여 줄 책. check.py가 원문과 대조한다",
+  "checked": "2026-12-23",
+  "books": [
+    {"name": "나무 에어컨", "author": "윤강미", "quote": "뜨거운 여름날, 거대한 나무 한 그루가 온 동네 주민들에게 시원한 그늘과 에어컨 같은 바람을 선사하는 이야기입니다", "instead": {"title": "나무가 자라는 빌딩", "author": "윤강미"}, "week": "2026-11-29", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "모두모두 짓장난", "author": "백희나", "quote": "아이들의 상상력을 자극하고 감정을 따뜻하게 어루만져 주는 그림책으로", "week": "2026-12-20", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-2"},
+    {"name": "메리와 마법의 상자", "author": "안녕달", "quote": "강아지 '메리'의 눈으로 바라본 평범하지만 행복한 가족의 일상을 그려내어 깊은 여운을 줍니다", "maybe": {"title": "메리", "author": "안녕달"}, "week": "2026-12-13", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "사자를 전하는 아이", "author": "한윤섭", "quote": "역사적 사건 속에서 인간이 지켜야 할 가치가 무엇인지 깊이 있게 생각하게 만드는 역사 동화입니다", "maybe": {"title": "서찰을 전하는 아이", "author": "한윤섭"}, "week": "2026-12-06", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-2"},
+    {"name": "도깨비와 떡방아", "author": "이억배", "quote": "한국 전통 소재와 역동적인 그림체가 어우러져 읽는 맛이 살아 있는 작품이에요", "week": "2026-11-29", "model": "serpapi/google-ai-overview", "question": "books-children-best-general-3"},
+    {"name": "여름이 네 마당", "author": "이수지", "quote": "어린이들의 신나는 물놀이와 자연 속 놀이를 역동적이고 아름다운 선화와 색감으로 담아냈습니다", "maybe": {"title": "여름이 온다", "author": "이수지"}, "week": "2026-11-29", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "지푸라기 뭉치, 바늘 그리고 똥", "author": "황선미", "quote": "우리 문학의 재미를 깊게 느낄 수 있습니다", "week": "2026-12-06", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-2"},
+    {"name": "풀꽃 세상을 위한 통신원", "author": "이상권", "quote": "인간과 동물이 공존해야 하는 이유를 생각하게 만드는 환경 동화입니다", "instead": {"title": "풀꽃과 친구가 되었어요", "author": "이상권"}, "week": "2026-11-29", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-2"},
+    {"name": "이끼기", "author": "이지은", "quote": "독창적인 비주얼과 흡입력 있는 스토리로 아이들의 호기심을 자극하며", "week": "2026-12-20", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "이끼리", "author": "이지은", "quote": "귀여운 생김새와 독특한 설정으로 아이들의 상상력을 자극하는 사랑스러운 그림책입니다", "week": "2026-12-13", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "쓰레기 호수", "author": "안녕달", "quote": "큰 사랑을 받고 있으며", "maybe": {"title": "쓰레기통 요정", "author": "안녕달"}, "week": "2026-12-20", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "쓰레기 머리", "author": "안녕달", "maybe": {"title": "쓰레기통 요정", "author": "안녕달"}, "week": "2026-12-13", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "숲, 떠나지 못한 아이", "author": "정지혜", "quote": "현대인들의 마음을 다독이는 깊이 있는 시선과 서정적인 일러스트가 특징으로", "week": "2026-12-13", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "알을 톡", "author": "백희나", "quote": "일상 속 판타지를 현실감 있는 조형 작업으로 녹여내어 깊은 여운을 주는 작품들입니다", "week": "2026-11-29", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "연두와 으랏차차", "author": "백희나", "week": "2026-12-13", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"},
+    {"name": "하늘 1호", "author": "최숙희", "week": "2026-12-06", "model": "google/gemini-3.5-flash-lite", "question": "books-children-best-general-3"}
+  ]
+}

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import config
 from build import popular_loans
@@ -13,7 +14,7 @@ from match import FIXES
 from titles import normalize, short_author
 from volumes import Volumes, name_without_number
 
-INDEX_FILE = config.OUT_FILE.parent / "books.json"
+LOST_FILE = Path(__file__).parent / "not_found.json"
 
 
 class KnownVolumes(Volumes):
@@ -60,12 +61,17 @@ def other_names() -> dict[str, dict]:
             for said, fix in FIXES.items() if isinstance(fix, dict) and "as" in fix and normalize(said) != normalize(fix["as"])}
 
 
+def lost_names() -> dict[str, str]:
+    """AI가 권했지만 세 곳에서 찾지 못한 이름 → AI가 말한 지은이."""
+    return {normalize(b["name"]): b["author"] for b in json.loads(LOST_FILE.read_text())["books"]}
+
+
 def main() -> None:
     data = json.loads(config.OUT_FILE.read_text())
     books = loan_books(tuple(data["meta"]["loan_period"]))
     add_ai_books(books, data)
-    INDEX_FILE.write_text(json.dumps({"names": other_names(), "books": list(books.values())}, ensure_ascii=False, separators=(",", ":")))
-    print(f"찾아보기 표: 책 {len(books)}종, {INDEX_FILE.stat().st_size // 1024}KB")
+    config.INDEX_FILE.write_text(json.dumps({"names": other_names(), "lost": lost_names(), "books": list(books.values())}, ensure_ascii=False, separators=(",", ":")))
+    print(f"찾아보기 표: 책 {len(books)}종, {config.INDEX_FILE.stat().st_size // 1024}KB")
 
 
 if __name__ == "__main__":

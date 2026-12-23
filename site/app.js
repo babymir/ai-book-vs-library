@@ -127,6 +127,22 @@ function sinceLastVisit() {
   try { localStorage.setItem(VISIT_KEY, JSON.stringify(next)); } catch (e) { /* 저장 못 하면 다음에 견주지 못할 뿐이다 */ }
 }
 
+// ---------- 찾을 수 없는 책 서가 ----------
+/** 책등을 누르면 그 책의 이야기만 보인다. 자바스크립트가 꺼져 있으면 모두 펼쳐진 채로 읽을 수 있다. */
+function startShelf() {
+  const spines = [...document.querySelectorAll(".spines a")];
+  const show = (spine) => {
+    spines.forEach((a) => { a.classList.toggle("on", a === spine); a.setAttribute("aria-expanded", String(a === spine)); });
+    document.querySelectorAll(".lost").forEach((b) => b.classList.toggle("on", `#${b.id}` === spine.hash));
+  };
+  spines.forEach((a) => a.addEventListener("click", (e) => {
+    if (a.closest(".all-open")) return;  // 따로 여는 화면은 모두 펼쳐 두고 그 자리로 옮겨 간다
+    e.preventDefault();
+    show(a);
+  }));
+  if (spines.length && !spines[0].closest(".all-open")) show(spines[0]);
+}
+
 // ---------- 지역·나이 바꾸기 ----------
 async function go(url, push = true) {
   notice("loading");
@@ -160,6 +176,7 @@ async function go(url, push = true) {
 function startPage() {
   watchCovers();
   startPaste();
+  startShelf();
   drawCard();
   sinceLastVisit();
   if ($("place")) $("place").addEventListener("change", (e) => go(new URL(e.target.value, location.href).href));

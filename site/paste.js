@@ -18,6 +18,7 @@ async function loadIndex() {
 
 /** 결과 한 줄의 설명. 순위가 없으면 '없다'고 하지 않고 200권 밖이라고만 적는다. */
 function pasteNote(r, place, first) {
+  if (r.kind === "lost") return "AI가 권한 적이 있지만 도서관과 서점에서 찾지 못한 이름입니다. 찾으러 가기 전에 꼭 확인하세요.";
   if (r.kind === "none") return "이름이 틀렸거나 또래가 많이 빌리지 않은 책입니다. 도서관에서 먼저 찾아보세요.";
   const loan = (l) => `${l.rank}위${l.loans ? ` · ${l.loans.toLocaleString()}건` : ""}`;
   const where = r.local ? `${place} 대출 ${loan(r.local)}` : r.whole ? `${place}에서는 200권 밖, 전국 대출 ${loan(r.whole)}` : `${place}에서 많이 빌린 200권 밖`;
@@ -36,13 +37,13 @@ function pasteRow(r, place) {
   const text = el("div", {}, ...(r.kind === "wrong" ? [el("s", {}, r.name), " "] : []), name,
     el("small", {}, r.kind === "similar" ? first : [r.book && r.book.a, pasteNote(r, place, r.kind === "similar" ? "" : first)].filter(Boolean).join(" · ")));
   const add = el("button", { type: "button", class: "add", "aria-pressed": "false", "data-book": JSON.stringify(book), "aria-label": `『${book.name}』 대출 카드에 적기` }, "담기");
-  return el("li", { class: r.local ? "in" : r.kind }, el("span", { class: "no" }, r.local ? `${r.local.rank}위` : "–"), text, add);
+  return el("li", { class: r.local ? "in" : r.kind }, el("span", { class: "no" }, r.local ? `${r.local.rank}위` : "–"), text, ...(r.kind === "lost" ? [] : [add]));
 }
 
 /** 또래가 많이 빌린 책과 이름을 확인할 책은 바로 보이고, 나머지는 접어 둔다. 책이 적으면 모두 펼친다. */
 function pasteGroups(results, place) {
   const rows = (list) => el("ul", { class: "rows" }, ...list.map((r) => pasteRow(r, place)));
-  const first = results.filter((r) => r.local || r.kind === "wrong" || r.kind === "similar");
+  const first = results.filter((r) => r.local || ["wrong", "similar", "lost"].includes(r.kind));
   const groups = [["또래 200권 밖의 책", results.filter((r) => !first.includes(r) && r.kind !== "none")], ["도서관 자료에서 찾지 못한 책", results.filter((r) => r.kind === "none")]];
   const folded = groups.filter(([, list]) => list.length).map(([title, list]) => {
     const box = el("details", {}, el("summary", {}, `${title} ${list.length}권`), rows(list));
@@ -60,7 +61,7 @@ function showPaste(results, place, who) {
   }
   const popular = results.filter((r) => r.local);
   const wrong = results.filter((r) => r.kind === "wrong");
-  const order = (r) => (r.local ? r.local.rank : r.kind === "wrong" ? 1000 : r.whole ? 1000 + r.whole.rank : r.kind === "none" ? 9000 : 5000);
+  const order = (r) => (r.local ? r.local.rank : r.kind === "lost" ? 900 : r.kind === "wrong" ? 1000 : r.whole ? 1000 + r.whole.rank : r.kind === "none" ? 9000 : 5000);
   const title = popular.length ? `${results.length}권 중 ${popular.length}권은 ${place} ${who}도 많이 빌린 책입니다` : `${results.length}권 가운데 ${place} ${who} 인기 대출 200권에 든 책은 없습니다`;
   const all = el("button", { type: "button", class: "button" }, `또래가 빌린 ${popular.length}권 모두 담기`);
   all.addEventListener("click", () => {
@@ -71,7 +72,7 @@ function showPaste(results, place, who) {
     ...(wrong.length ? [el("p", {}, `이름이 틀린 책 ${wrong.length}권은 바른 이름으로 고쳐 두었습니다.`)] : []),
     ...(popular.length > 1 ? [all] : []),
     ...pasteGroups([...results].sort((a, b) => order(a) - order(b)), place),
-    el("p", { class: "basis" }, `도서관 정보나루에서 ${place} 또래가 많이 빌린 200권과 견줬습니다. 순위가 없다고 나쁜 책은 아닙니다. 이 목록에 빠진 ${place} 인기 책은 바로 아래에 있습니다.`));
+    el("p", { class: "basis" }, `도서관 정보나루에서 ${place} 또래가 많이 빌린 200권과 견줬습니다. 순위가 없다고 나쁜 책은 아닙니다. 이 목록에 빠진 ${place} 인기 책은 바로 위에 있습니다.`));
   drawCard();
 }
 

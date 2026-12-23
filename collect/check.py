@@ -12,8 +12,11 @@ import sys
 import config
 import frame
 import pages
+import shelf
 from build import past_weeks, popular_loans, question_results
 from facts import said_by_ai
+from library_api import library
+from titles import normalize
 
 
 def plain(text: str) -> str:
@@ -56,6 +59,21 @@ def check_questions(data: dict, wrong: list[str]) -> int:
     return count
 
 
+def check_shelf(wrong: list[str]) -> int:
+    """'찾을 수 없는 책'의 이름·지은이·인용이 AI 답 원문에 있고, 정보나루에는 같은 이름의 책이 없는지."""
+    html = (frame.SITE_DIR / shelf.PATH / "index.html").read_text()
+    for b in shelf.LIST["books"]:
+        answers = [r.get("response_text") or "" for r in question_results(b["question"], b["week"])["responses"] if r["model_id"] == b["model"]]
+        if not any(b["name"] in t and b["author"] in t and b.get("quote", "") in t for t in answers):
+            wrong.append(f"찾을 수 없는 책의 이름·지은이·인용이 AI 답 원문과 다름: {b['name']}")
+        docs = library("srchBooks", pageNo=1, pageSize=50, title=b["name"])["response"].get("docs", [])
+        if any(normalize(d["doc"]["bookname"]) == normalize(b["name"]) for d in docs):
+            wrong.append(f"찾을 수 없는 책이 정보나루에 있음: {b['name']}")
+        if f"<h3>{b['name']}</h3>" not in html:
+            wrong.append(f"찾을 수 없는 책 화면에 빠짐: {b['name']}")
+    return 3 * len(shelf.LIST["books"])
+
+
 def main() -> None:
     data = json.loads(config.OUT_FILE.read_text())
     ages = {a["id"]: a["library_age"] for a in config.AGE_GROUPS}
@@ -89,7 +107,7 @@ def main() -> None:
                 titles = [re.sub(r"[()]", "", d["bookname"]) for d in docs if int(d["ranking"]) == rank]
                 if not any(plain(names[key]) in plain(t) for t in titles):
                     wrong.append(f"{region['name']} AI 책 순위: {names[key]} {rank}위")
-    checked += check_pages(data, wrong) + check_questions(data, wrong)
+    checked += check_pages(data, wrong) + check_questions(data, wrong) + check_shelf(wrong)
     print(f"{checked}개 대조, 틀린 것 {len(wrong)}개", *wrong, sep="\n")
     print(f"사람이 볼 비슷한 이름 {len(similar)}개", *sorted(similar), sep="\n")
     sys.exit(1 if wrong else 0)
