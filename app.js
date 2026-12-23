@@ -159,6 +159,7 @@ async function go(url, push = true) {
 
 function startPage() {
   watchCovers();
+  startPaste();
   drawCard();
   sinceLastVisit();
   if ($("place")) $("place").addEventListener("change", (e) => go(new URL(e.target.value, location.href).href));

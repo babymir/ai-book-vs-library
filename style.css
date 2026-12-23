@@ -46,6 +46,20 @@ section { margin-top: 40px; }
 section.hero { margin-top: 0; }
 .basis { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
 
+/* AI 답 붙여 넣기 */
+.paste label { display: block; margin: 8px 0 12px; }
+.paste textarea { display: block; width: 100%; padding: 12px 16px; border: 1px solid var(--green); border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.6; resize: vertical; }
+.paste textarea::placeholder { color: #756d61; }
+.paste-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.button.primary { background: var(--green); color: #fff; }
+.button.primary:hover { background: var(--green-2); }
+#pasteResult h3 { margin: 24px 0 12px; font-size: 21px; line-height: 1.4; scroll-margin-top: 80px; }
+#pasteResult h3:focus { outline: none; }
+#pasteResult p + .button { margin-top: 12px; }
+#pasteResult s { color: var(--red); text-decoration-thickness: 2px; }
+#pasteResult .no { flex-basis: 56px; }
+#pasteResult li:not(.in) .no { border-color: var(--line); color: var(--ink-2); }
+
 /* 추천 5권: 표지 아래 청구기호 라벨 */
 .picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; margin: 20px 0 0; padding: 0; list-style: none; }
 .picks li { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; }
@@ -115,6 +129,10 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: "펼치기"; flex: none; color: var(--green); font-size: 15px; font-weight: 600; }
 details[open] > summary::after { content: "접기"; }
 details.fact summary { padding: 20px 0; }
+#pasteResult details { border-top: 1px solid var(--line); }
+#pasteResult details:last-of-type { border-bottom: 1px solid var(--line); }
+#pasteResult summary { padding: 16px 0; font-weight: 600; }
+#pasteResult .rows { margin-bottom: 0; }
 .all details { border-top: 1px solid var(--ink); }
 .all details:last-child { border-bottom: 1px solid var(--ink); }
 .all summary { text-wrap: balance; padding: 16px 0; font-size: 18px; font-weight: 600; }

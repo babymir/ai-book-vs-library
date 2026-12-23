@@ -26,12 +26,20 @@
 <main id="main">
 <section class="hero">
 <h1>전남 0~5세 아이가 많이 빌린 책 10종 중 <em>8종은 AI가 4주 내내 말하지 않았습니다</em></h1>
-<p class="lead">AI 추천에 빠진 우리 동네 인기 책을 골라 도서관에 갑니다.</p>
+<p class="lead">AI에게 받은 책 목록을 확인하고, 빠진 우리 동네 인기 책까지 골라 도서관에 갑니다.</p>
 <div class="controls"><nav class="seg" aria-label="아이 나이"><a href="../../jeonnam/baby/" aria-current="page">0~5세</a><a href="../../jeonnam/school/">초등학생</a></nav>
 <label>사는 곳 <select id="place"><option value="../../all/baby/">전국</option><option value="../../seoul/baby/">서울</option><option value="../../busan/baby/">부산</option><option value="../../daegu/baby/">대구</option><option value="../../incheon/baby/">인천</option><option value="../../gwangju/baby/">광주</option><option value="../../daejeon/baby/">대전</option><option value="../../ulsan/baby/">울산</option><option value="../../sejong/baby/">세종</option><option value="../../gyeonggi/baby/">경기</option><option value="../../gangwon/baby/">강원</option><option value="../../chungbuk/baby/">충북</option><option value="../../chungnam/baby/">충남</option><option value="../../jeonbuk/baby/">전북</option><option value="../../jeonnam/baby/" selected>전남</option><option value="../../gyeongbuk/baby/">경북</option><option value="../../gyeongnam/baby/">경남</option><option value="../../jeju/baby/">제주</option></select></label></div>
 <p class="weekly">12월 20일 주 AI 답까지 반영했습니다. 12월 28일 월요일에 새 자료로 바뀝니다.</p>
 </section>
 <p class="warn">전남은 이 나이의 대출 기록이 적어 한두 건에도 순위가 바뀝니다. <a href="../../all/baby/">전국 목록</a>도 함께 보세요.</p>
+<section class="paste" aria-labelledby="pasteTitle"><h2 id="pasteTitle">AI에게 받은 책 목록 확인하기</h2>
+<form id="pasteBox" data-age="baby" data-code="36" data-place="전남" data-who="0~5세 아이">
+<label for="pasteText">ChatGPT나 Gemini의 답을 그대로 붙여 넣으세요. 전남 또래도 빌리는 책인지, 이름이 맞는지 한 권씩 알려 드립니다.</label>
+<textarea id="pasteText" rows="4" maxlength="20000" placeholder="1. 알사탕 (백희나)&#10;2. 이상한 어머니 (백희나)"></textarea>
+<p class="paste-actions"><button type="submit" class="button primary">확인하기</button><button type="button" class="button" id="pasteExample" data-books='[&quot;구름빵&quot;, &quot;달 샤베트&quot;, &quot;이상한 어머니&quot;, &quot;수박 수영장&quot;, &quot;쓰레기 호수&quot;, &quot;안녕!&quot;, &quot;이끼기&quot;, &quot;친구 (그림책)&quot;, &quot;팥죽 할멈과 호랑이 시리즈&quot;, &quot;강아지 똥&quot;, &quot;괜찮아 (최숙희 그림책)&quot;]'>Gemini의 이번 주 답으로 해 보기</button></p>
+<p class="basis">붙여 넣은 글은 이 브라우저 안에서만 확인하고 어디에도 보내지 않습니다. 예시는 12월 20일 주 ‘한국 작가 창작 그림책 추천해 줘’에 Gemini가 말한 책입니다. GenRank.com 질문 <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general-3" target="_blank" rel="noopener">한국 창작 그림책</a></p>
+<noscript><p class="warn">이 확인은 자바스크립트를 켜야 쓸 수 있습니다. 아래 책 목록은 그대로 볼 수 있습니다.</p></noscript>
+</form><div id="pasteResult" aria-live="polite"></div></section>
 <p class="since" id="since" data-place="jeonnam/baby/" data-books='[&quot;하나도 안 졸린 책&quot;, &quot;새콤달콤 캐치! 티니핑 샌드 쿠키의 비밀&quot;, &quot;슈퍼 거북&quot;, &quot;나는 절대 갑옷을 벗지 않아&quot;, &quot;별 조각 상점&quot;]' hidden></p>
 <section aria-labelledby="picksTitle"><h2 id="picksTitle">AI 추천에 빠진 전남 인기 책</h2>
 <ol class="picks"><li><img class="cover" src="https://image.aladin.co.kr/product/39137/97/cover200/k112138768_1.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" data-name="하나도 안 졸린 책"><span class="label">813.7</span>
@@ -88,6 +96,8 @@
 </footer>
 <script src="../../card.js"></script>
 <script src="../../card_image.js"></script>
+<script src="../../paste_match.js"></script>
+<script src="../../paste.js"></script>
 <script src="../../app.js"></script>
 </body>
 </html>
