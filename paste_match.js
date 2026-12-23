@@ -40,7 +40,7 @@ function openIndex(data) {
     if (!byName.has(key)) byName.set(key, []);
     byName.get(key).push(book);
   }
-  return { byName, names: data.names, known: (key) => byName.has(key) || Object.hasOwn(data.names, key) };
+  return { byName, names: data.names, lost: data.lost, known: (key) => byName.has(key) || Object.hasOwn(data.names, key) || Object.hasOwn(data.lost, key) };
 }
 
 /** 한 줄의 앞부분에서 표에 있는 가장 긴 책 이름: '흔한남매 시리즈는 생활 속…' → '흔한남매 시리즈'. */
@@ -93,8 +93,9 @@ function loanOf(book, age, code) {
   return row ? { rank: row[0], loans: row[1], vol: row[2] } : null;
 }
 
-/** 이름 하나를 책과 잇는다. kind: hit(찾음) / wrong(사람이 확인한 틀린 이름) / start(앞부분이 같음) / similar(비슷함) / none */
+/** 이름 하나를 책과 잇는다. kind: hit(찾음) / wrong(사람이 확인한 틀린 이름) / start(앞부분이 같음) / similar(비슷함) / lost(세 곳에서 찾지 못한 이름) / none */
 function matchTitle(item, index, age, code) {
+  if (Object.hasOwn(index.lost, item.key)) return { kind: "lost", book: null };
   const best = (books) => [...books].sort((x, y) => {
     const named = (b) => (b.a && item.line.includes(b.a) ? 0 : 1);  // 같은 이름의 책이 여럿이면 줄에 적힌 지은이를 먼저
     const rank = (b) => (loanOf(b, age, code) || loanOf(b, age, "all") || { rank: 9999 }).rank;
