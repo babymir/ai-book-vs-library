@@ -38,7 +38,7 @@ section.hero { margin-top: 0; }
 .spines li { flex: 1 0 44px; }
 @media (min-width: 901px) { .spines li { flex-basis: 40px; } }
 .spines a { display: flex; align-items: center; justify-content: center; height: 176px; padding: 8px 4px; border: 1.5px dashed #8d8271; border-bottom: 0; border-radius: 3px 3px 0 0; color: var(--ink-2); font-size: 14px; font-weight: 600; line-height: 1.25; text-decoration: none; }
-.spines span { writing-mode: vertical-rl; max-height: 100%; }
+.spines span { writing-mode: vertical-lr; max-height: 100%; } /* 두 줄이 되는 긴 제목은 왼쪽 줄부터 읽는다 */
 .spines a:hover { background: #f1ebdd; }
 .js .spines .on { border: 1.5px solid var(--red); border-bottom: 0; background: var(--white); color: var(--red); }
 .lost { padding: 20px 0 0; scroll-margin-top: 72px; }
