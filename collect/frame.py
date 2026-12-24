@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 from html import escape
+from pathlib import Path
 from urllib.parse import quote
 
 import config
@@ -16,6 +17,7 @@ SITE_DIR = config.OUT_FILE.parent.parent
 SITE_URL = "https://babymir.github.io/ai-book-vs-library/"
 REPO_URL = "https://github.com/babymir/ai-book-vs-library"
 FONT_URL = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+BASE_CSS = (Path(__file__).parent / "base.css").read_text()   # 색·글꼴 기본 값. 첫 HTML에 그대로 넣는다
 HOME = ("all", "school")   # 첫 화면으로 쓸 지역·나이
 PLACE = {"all": "all", "11": "seoul", "21": "busan", "22": "daegu", "23": "incheon", "24": "gwangju", "25": "daejeon",
          "26": "ulsan", "29": "sejong", "31": "gyeonggi", "32": "gangwon", "33": "chungbuk", "34": "chungnam",
@@ -157,6 +159,8 @@ class Page:
 <meta name="theme-color" content="#24513c">
 <link rel="icon" href="{self.root}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{FONT_URL}">
+<style>
+{BASE_CSS}</style>
 <link rel="stylesheet" href="{self.root}style.css">
 </head>
 <body>

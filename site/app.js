@@ -128,8 +128,11 @@ function sinceLastVisit() {
 }
 
 // ---------- 찾을 수 없는 책 서가 ----------
-/** 책등을 누르면 그 책의 이야기만 보인다. 자바스크립트가 꺼져 있으면 모두 펼쳐진 채로 읽을 수 있다. */
+/** 책등을 누르면 그 책의 이야기만 보인다. 자바스크립트가 꺼져 있으면 책등이 뒤쪽에 펼쳐 둔 그 책으로 옮겨 간다. */
 function startShelf() {
+  // 나머지 책의 이야기는 HTML 뒤쪽 구역에 있다. 서가 안으로 옮겨 책등을 누른 자리에서 보이게 한다.
+  const rest = $("lostRest"), books = $("lostBooks");
+  if (rest && books) { books.append(...rest.querySelectorAll(".lost")); rest.hidden = true; }
   const spines = [...document.querySelectorAll(".spines a")];
   const show = (spine) => {
     spines.forEach((a) => { a.classList.toggle("on", a === spine); a.setAttribute("aria-expanded", String(a === spine)); });

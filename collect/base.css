@@ -1,0 +1,17 @@
+/* 모든 화면의 첫 HTML에 그대로 넣는 기본 값: 색, 글꼴, 글자 크기 (frame.py의 Page.html) */
+/* 종이 바탕, 짙은 초록 책등, 누런 대출 카드, 빨간 날짜 도장 */
+:root {
+  --paper: #faf8f3; --white: #fffefb; --ink: #1d1b17; --ink-2: #575046; --line: #ddd6c8;
+  --green: #24513c; --green-2: #1b3f2e; --mint: #cfe3d6; --buff: #f5e6bf; --buff-line: #d9c48d; --red: #a8321f;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 16px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+a { color: var(--green); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid #d08a1d; outline-offset: 2px; border-radius: 4px; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+small { display: block; font-size: 14px; color: var(--ink-2); }
+[hidden] { display: none !important; }

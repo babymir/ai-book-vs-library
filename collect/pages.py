@@ -171,6 +171,7 @@ def place_page(data: dict, age: dict, code: str, index: list[dict]) -> tuple[str
     fresh_items = "".join(f'<li>{page.title_link(b)}<small>{escape(b.get("author") or "")} · {models(sorted({x["model"] for x in b["by"]}))}</small><small>{page.asked(age, b)}</small></li>' for b in fresh)
     head = f"{place} {who}{josa(who, '이', '가')} 많이 빌린 책 {TOP}종 중"
     result = f"{none}종은 AI가 {weeks}주 내내 말하지 않았습니다" if none else "AI 답에 없던 책은 없습니다"
+    shelf_top, shelf_rest = shelf(page, index, age["id"], code if picked["loans"] else "all")
     main = f'''<section class="hero">
 <h1>{head} <em>{result}</em></h1>
 <p class="lead">AI가 권했지만 찾지 못한 책은 거르고, 빠뜨린 우리 동네 인기 책을 골라 도서관에 갑니다.</p>
@@ -178,7 +179,7 @@ def place_page(data: dict, age: dict, code: str, index: list[dict]) -> tuple[str
 <p class="weekly">{day(page.meta["week"])} 주 AI 답까지 반영했습니다. {page.next_day()} 월요일에 새 자료로 바뀝니다.</p>
 </section>
 {warn}
-{shelf(page, index, age["id"], code if picked["loans"] else "all")}
+{shelf_top}
 <p class="since" id="since" data-place="{place_path(code, age["id"]) or "home"}" data-books='{escape(json.dumps([r["name"] for r in unsaid[:PICKS]], ensure_ascii=False))}' hidden></p>
 <section aria-labelledby="picksTitle"><h2 id="picksTitle">AI 추천에 빠진 {place} 인기 책</h2>
 <ol class="picks">{picks}</ol>
@@ -192,6 +193,7 @@ def place_page(data: dict, age: dict, code: str, index: list[dict]) -> tuple[str
 <section class="ask" aria-labelledby="askTitle"><h2 id="askTitle">AI에게 이렇게 물었습니다</h2>
 <ul>{question_links(page, data)}</ul>
 <p class="basis">질문을 누르면 AI가 말한 책을 또래가 얼마나 빌렸는지 볼 수 있습니다. 다른 지역은 <a href="#places">지역별 화면</a>에 모아 두었습니다.</p></section>
+{shelf_rest}
 <section class="all"><details><summary>{place} 또래가 많이 빌린 {len(rows)}종 모두 보기</summary>
 <p class="basis">숫자는 정보나루 순위입니다. 건너뛴 순위는 같은 시리즈의 다른 권이거나 어린이 책이 아닌 책입니다. {page.asked(age)}</p>
 <ol class="rows">{loan_items(page, age, rows)}</ol></details>

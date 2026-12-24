@@ -65,18 +65,30 @@ def lost_book(page: Page, b: dict, index: list[dict], age_id: str, code: str, fi
 {f'<ul class="rows">{"".join(rows)}</ul>' if rows else ""}</article>'''
 
 
-def shelf_body(page: Page, index: list[dict], age_id: str, code: str) -> str:
+def shelf_body(page: Page, index: list[dict], age_id: str, code: str, shown: int | None = None) -> tuple[str, str]:
+    """(서가, 서가 밖에 둘 책). shown을 주면 그만큼만 서가에 넣고 나머지 책의 이야기는 따로 돌려준다."""
     books = LIST["books"]
     spines = "".join(f'<li><a href="#lost-{i}"{" class=on" if i == 1 else ""}><span>{escape(b["name"])}</span></a></li>' for i, b in enumerate(books, 1))
-    return f'''<ul class="spines" aria-label="찾지 못한 책 {len(books)}권">{spines}</ul>
-<div class="lost-books">{"".join(lost_book(page, b, index, age_id, code, i == 1, i) for i, b in enumerate(books, 1))}</div>'''
+    stories = [lost_book(page, b, index, age_id, code, i == 1, i) for i, b in enumerate(books, 1)]
+    cut = len(stories) if shown is None else shown
+    body = f'''<ul class="spines" aria-label="찾지 못한 책 {len(books)}권">{spines}</ul>
+<div class="lost-books" id="lostBooks">{"".join(stories[:cut])}</div>'''
+    return body, "".join(stories[cut:])
 
 
-def shelf(page: Page, index: list[dict], age_id: str, code: str) -> str:
-    return f'''<section class="shelf" aria-labelledby="shelfTitle"><h2 id="shelfTitle">AI가 권했지만 찾지 못한 책 {len(LIST["books"])}권</h2>
+def shelf(page: Page, index: list[dict], age_id: str, code: str) -> tuple[str, str]:
+    """지역 화면의 (서가, 나머지 책 구역). 서가에는 첫 책의 이야기만 두어 빌릴 책 5권이 바로 이어지게 한다.
+
+    나머지 책의 이야기는 화면 뒤쪽 구역에 적어 두고, app.js가 서가 안으로 옮겨 책등을 누르면 그 자리에서 보이게 한다.
+    자바스크립트가 꺼져 있으면 책등이 뒤쪽 구역의 그 책으로 옮겨 간다."""
+    body, rest = shelf_body(page, index, age_id, code, shown=1)
+    top = f'''<section class="shelf" aria-labelledby="shelfTitle"><h2 id="shelfTitle">AI가 권했지만 찾지 못한 책 {len(LIST["books"])}권</h2>
 <p>지은이 이름까지 댔지만 도서관 자료 두 곳과 서점 한 곳에서 찾지 못했습니다. 책등을 누르면 AI가 한 말과 대신 빌릴 책이 나옵니다.</p>
-{shelf_body(page, index, age_id, code)}
+{body}
 <p class="basis">{day(LIST["checked"])}에 {PLACES}에서 찾았습니다. <a href="{page.link(PATH)}">어떻게 확인했는지 보기</a></p></section>'''
+    more = f'''<section class="lost-rest" id="lostRest" aria-labelledby="lostRestTitle"><h2 id="lostRestTitle">찾지 못한 책 나머지 {len(LIST["books"]) - 1}권</h2>
+{rest}</section>'''
+    return top, more
 
 
 def shelf_page(data: dict, index: list[dict]) -> tuple[str, str]:
@@ -85,7 +97,7 @@ def shelf_page(data: dict, index: list[dict]) -> tuple[str, str]:
     main = f'''<section class="hero"><h1>AI가 아이 책으로 권한 {n}권, <em>도서관과 서점 세 곳에서 찾지 못했습니다</em></h1>
 <p class="lead">지은이 이름을 대고 줄거리까지 말한 책도 있습니다.</p></section>
 <section class="shelf all-open" aria-labelledby="shelfTitle"><h2 id="shelfTitle">찾지 못한 책 서가</h2>
-{shelf_body(page, index, "baby", "all")}</section>
+{shelf_body(page, index, "baby", "all")[0]}</section>
 <section aria-labelledby="howTitle"><h2 id="howTitle">어떻게 확인했나요</h2>
 <ul class="how"><li>{page.genrank("GenRank.com")}이 4주 동안 잰 어린이책 질문 4개의 답에서 책 이름을 모두 모았습니다.</li>
 <li>도서관 책과 이어지지 않은 이름을 {PLACES}에서 하나씩 찾았습니다.</li>
