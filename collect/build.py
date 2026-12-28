@@ -60,10 +60,12 @@ def collect_ai_books(questions: list[dict]) -> tuple[dict, dict]:
             for e in res.get("entities", []):
                 if e.get("role") != "answer":
                     continue
-                key = normalize(e["name"])
-                if not key or "skip" in FIXES.get(clean_display(e["name"].strip("《》")), {}):
+                name = clean_display(e["name"].strip("《》"))
+                name = FIXES.get(name, {}).get("same", name)
+                key = normalize(name)
+                if not key or "skip" in FIXES.get(name, {}):
                     continue
-                book = books.setdefault(key, {"key": key, "name": clean_display(e["name"].strip("《》")), "by": []})
+                book = books.setdefault(key, {"key": key, "name": name, "by": []})
                 book["by"].append({
                     "model": model, "question": q["question"]["slug"], "rank": e.get("rank"), "week": q["week_start"],
                 })
@@ -167,7 +169,8 @@ def main() -> None:
         for when, group, answers, search in (("이번 주", books, texts[0], True), ("앞선 3주", past, texts[1], False)):
             for b in group:
                 said = b["name"]
-                status = resolve(b, answers, pool, search)
+                wrong = FIXES.get(said, {}).get("wrong", False)  # 틀린 이름 표에 바른 책 링크가 필요해 지난 주 것도 찾는다
+                status = resolve(b, answers, pool, search or wrong)
                 review.append((age["label"], when, said, b.get("library_title", ""), b.get("authors", ""), status))
         for b in books:  # 어느 AI든 이 책을 말한 주의 수
             same = [b, found_past.get(b["key"], {"by": []})]
