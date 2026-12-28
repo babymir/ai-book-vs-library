@@ -16,7 +16,8 @@ import shelf
 from build import past_weeks, popular_loans, question_results
 from facts import said_by_ai
 from library_api import library
-from titles import normalize
+from next_books import borrowed_together, key_of
+from titles import normalize, series_key
 
 
 def plain(text: str) -> str:
@@ -74,14 +75,32 @@ def check_shelf(wrong: list[str]) -> int:
     return 3 * len(shelf.LIST["books"])
 
 
+def check_next(data: dict, texts: dict[str, list[str]], wrong: list[str]) -> int:
+    """다음 책이 정보나루의 함께 빌린 책에 실제로 있고, 그 나이의 AI 답 원문에는 이름이 없는지."""
+    count = 0
+    for key, found in data["next"].items():
+        books = borrowed_together(found["isbn"])
+        together, series = [plain(b["bookname"]) for b in books], [key_of(b) for b in books]
+        for b in found["books"]:
+            count += 2
+            name = plain(b["name"])
+            if not any(name in t for t in together) and series_key(b["name"], b["author"]) not in series:
+                wrong.append(f"다음 책이 함께 빌린 책에 없음: {key} → {b['name']}")
+            if len(name) >= 3 and any(name in t for t in texts[found["age"]]):
+                wrong.append(f"다음 책 이름이 AI 답에 있음: {key} → {b['name']}")
+    return count
+
+
 def main() -> None:
     data = json.loads(config.OUT_FILE.read_text())
     ages = {a["id"]: a["library_age"] for a in config.AGE_GROUPS}
     checked, wrong, similar = 0, [], set()
+    all_texts: dict[str, list[str]] = {}
     for age in data["ages"]:
         weeks = [data["meta"]["week"], *past_weeks(data["meta"]["week"])]
         texts = [plain(r.get("response_text") or "") for q in age["questions"] for w in weeks
                  for r in question_results(q["slug"], w)["responses"]]
+        all_texts[age["id"]] = texts
         said = {plain(e["name"]): e["name"] for q in age["questions"] for w in weeks
                 for r in question_results(q["slug"], w)["responses"] for e in r.get("entities", [])}
         names = {b["key"]: b["name"] for b in age["ai_books"]}
@@ -107,7 +126,7 @@ def main() -> None:
                 titles = [re.sub(r"[()]", "", d["bookname"]) for d in docs if int(d["ranking"]) == rank]
                 if not any(plain(names[key]) in plain(t) for t in titles):
                     wrong.append(f"{region['name']} AI 책 순위: {names[key]} {rank}위")
-    checked += check_pages(data, wrong) + check_questions(data, wrong) + check_shelf(wrong)
+    checked += check_pages(data, wrong) + check_questions(data, wrong) + check_shelf(wrong) + check_next(data, all_texts, wrong)
     print(f"{checked}개 대조, 틀린 것 {len(wrong)}개", *wrong, sep="\n")
     print(f"사람이 볼 비슷한 이름 {len(similar)}개", *sorted(similar), sep="\n")
     sys.exit(1 if wrong else 0)

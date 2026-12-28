@@ -5,6 +5,7 @@ APP_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = APP_DIR / "cache"  # 받은 원본 응답(저장소에 올리지 않음)
 OUT_FILE = APP_DIR / "site" / "data" / "data.json"
 INDEX_FILE = OUT_FILE.parent / "books.json"  # 붙여 넣은 이름을 찾는 표
+NEXT_FILE = OUT_FILE.parent / "next.json"  # 다 읽은 책 → 다음 책
 
 # API 키: 환경변수 → 없으면 홈 폴더 설정 파일. 저장소·화면에는 절대 넣지 않는다.
 GENRANK_KEY_ENV = "GENRANK_API_KEY"
@@ -44,6 +45,9 @@ LOAN_DAYS = 30          # 인기대출 기간(일)
 LOAN_FETCH = 200        # 지역마다 받아 올 인기대출 권 수(= "많이 빌린 200권")
 LOAN_SHOW = 30          # 화면에 보여 줄 줄 수(시리즈는 한 줄)
 LOW_LOANS = 10          # 화면의 마지막(LOAN_SHOW번째) 책 대출이 이 건수 이하면 한두 건에 순위가 바뀐다 → '기록 적음' 안내
+PICKS = 5               # 화면 맨 앞의 AI 추천에 빠진 책 수
+NEXT_SHOW = 3           # 다 읽은 책마다 보여 줄 다음 책 수
+NEXT_CALLS = 40         # 다음 책을 찾으려고 한 번 실행에 나이마다 새로 부르는 도서별 이용 분석 수
 AI_WEEKS = 4            # 'AI가 말하지 않음'을 따지는 측정 주 수(GenRank cells_4w와 같은 기간)
 
 # 권 번호: 같은 책의 다른 권이 VOLUME_GAP 안에 있어야 권 번호로 본다. 그 밖의 숫자는 출판사 총서 번호일 수 있다.

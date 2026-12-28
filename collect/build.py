@@ -17,6 +17,7 @@ from genrank_api import finished_runs, question_answers
 from library_api import library
 from children import ChildrenBooks
 from facts import missed_everywhere, one_week_only, said_by_ai, wrong_names
+from next_books import next_books
 from match import FIXES, loan_rank, loans_of, resolve
 from titles import clean_display, normalize, series_key, series_name, short_author, sister_key
 from volumes import Volumes, name_without_number
@@ -152,6 +153,7 @@ def main() -> None:
                        "loan_days": config.LOAN_DAYS, "loan_fetch": config.LOAN_FETCH,
                        "citation_types": CITATION_TYPES, "genrank_url": config.GENRANK_PAGE},
               "models": [], "ages": []}
+    following: dict[str, dict] = {}
     review, unknown = [], []
     for age in config.AGE_GROUPS:
         qs = [question_results(s, week) for s in age["questions"]]
@@ -178,12 +180,16 @@ def main() -> None:
             b["weeks"] = len({x["week"] for bk in same for x in bk["by"]})
         is_children, volume = ChildrenBooks(pool), Volumes(pool)
         plain_answers = [letters(t) for group in texts for t in group]
-        rows = {code: loan_rows(docs, is_children, volume, lambda d: ai_marks(d, books, past, plain_answers))
-                for code, docs in loans.items()}
+
+        def marks(doc: dict) -> dict:
+            return ai_marks(doc, books, past, plain_answers)
+
+        rows = {code: loan_rows(docs, is_children, volume, marks) for code, docs in loans.items()}
         regions = {code or "all": {"name": name} | region_view(loans[code], books, rows[code])
                    for code, name in config.REGIONS.items()}
         facts = {"missed": missed_everywhere(regions, lambda r: not said_by_ai(r)),
                  "wrong": wrong_names(qs + old, books + past), "once": one_week_only(qs + old)}
+        following = next_books(str(age["id"]), regions, pool, is_children, volume, marks) | following
         for b in books:
             for k in ("authors", "group", "library_title"):
                 b.pop(k, None)
@@ -197,9 +203,11 @@ def main() -> None:
         })
         print(f"{age['label']}: AI 책 {len(books)}권(도서관에서 찾음 {sum(b['found'] for b in books)}권), "
               f"전국 많이 빌린 {config.LOAN_FETCH}권 안 {len(regions['all']['ai_rank'])}권", file=sys.stderr)
+    result["next"] = following
     write_review(review, unknown)
     config.OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     config.OUT_FILE.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    config.NEXT_FILE.write_text(json.dumps(result["next"], ensure_ascii=False, separators=(",", ":")))
     import paste_index  # 이 파일의 함수를 쓰므로 여기서 부른다
     paste_index.main()
     pages.main()

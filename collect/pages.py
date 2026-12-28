@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 import config
 from facts import said_by_ai
+from next_books import book_id
 from shelf import shelf, shelf_page
 from frame import (
     AGE_BUTTON,
@@ -28,7 +29,7 @@ from frame import (
     SITE_URL,
 )
 
-PICKS, TOP, AI_ROWS = 5, 10, 30
+PICKS, TOP, AI_ROWS = config.PICKS, 10, 30
 
 
 def ai_line(row: dict, weeks: int) -> str:
@@ -146,7 +147,7 @@ def ai_items(page: Page, age: dict, region: dict, limit: int = AI_ROWS) -> str:
 
 
 def question_links(page: Page, data: dict) -> str:
-    return "".join(f'<li><a href="{page.link(QUESTIONS[q["slug"]][0])}">{escape(q["text"])}</a><small>{AGE_BUTTON[a["id"]]}</small></li>'
+    return "".join(f'<li><a href="{page.link(QUESTIONS[q["slug"]][0])}">{escape(q["text"])}</a><small>{AGE_BUTTON[a["id"]]} · <a class="src" href="{config.GENRANK_QUESTION_PAGE.format(slug=q["slug"])}" target="_blank" rel="noopener">GenRank.com에서 원문 보기</a></small></li>'
                    for a in data["ages"] for q in a["questions"])
 
 
@@ -174,7 +175,7 @@ def place_page(data: dict, age: dict, code: str, index: list[dict]) -> tuple[str
     shelf_top, shelf_rest = shelf(page, index, age["id"], code if picked["loans"] else "all")
     main = f'''<section class="hero">
 <h1>{head} <em>{result}</em></h1>
-<p class="lead">AI가 권했지만 찾지 못한 책은 거르고, 빠뜨린 우리 동네 인기 책을 골라 도서관에 갑니다.</p>
+<p class="lead">AI가 빠뜨린 책을 대출 카드에 담아 빌리고, 반납일을 챙기고, 다 읽으면 다음 책으로 이어 갑니다.</p>
 {controls(page, code, age["id"])}
 <p class="weekly">{day(page.meta["week"])} 주 AI 답까지 반영했습니다. {page.next_day()} 월요일에 새 자료로 바뀝니다.</p>
 </section>
@@ -246,7 +247,22 @@ def collect_books(data: dict) -> dict[str, dict]:
     return books
 
 
-def book_page(data: dict, path: str, item: dict) -> tuple[str, str]:
+def next_section(page: Page, ages: dict, found: dict | None, has_page: set[str]) -> str:
+    """이 책을 다 읽은 뒤의 다음 책. 정보나루에 함께 빌린 기록이 있고 AI 답에는 없던 책만."""
+    if not found:
+        return ""
+
+    def link(b: dict) -> str:  # 대출 상위 30종 밖의 책은 책 화면이 없어 정보나루의 도서관 찾기로 잇는다
+        if book_path(b["name"], b["author"]) in has_page:
+            return page.title_link(b)
+        return f'<a class="t" href="{escape(b["url"])}" target="_blank" rel="noopener">{page.title(b)}</a>'
+
+    rows = "".join(f'<li><div>{link(b)}<small>{escape(b["author"])}</small></div>{page.add(b)}</li>' for b in found["books"])
+    return f'''<h2>다 읽었다면 다음 책</h2><ul class="rows">{rows}</ul>
+<p class="basis">정보나루에서 이 책과 함께 많이 빌린 책 가운데, 또래가 많이 빌린 200권에 들고 AI 답 {ages[found["age"]]["answers"]}개에는 없던 책입니다. {page.asked(ages[found["age"]])}</p>'''
+
+
+def book_page(data: dict, path: str, item: dict, has_page: set[str]) -> tuple[str, str]:
     page = Page(data, path)
     book, ages = item["book"], {a["id"]: a for a in data["ages"]}
     said = []
@@ -272,6 +288,7 @@ def book_page(data: dict, path: str, item: dict) -> tuple[str, str]:
 <p class="basis">{day(page.meta["weeks"][0])}~{day(page.meta["weeks"][-1])} 주 {len(page.meta["weeks"])}번 측정, {page.genrank()}</p>
 <h2>또래는 얼마나 빌렸을까</h2>{table}
 <p class="basis">{day(page.meta["loan_period"][0])}~{day(page.meta["loan_period"][1])} 공공도서관 대출, 도서관 정보나루 순위</p>
+{next_section(page, ages, data["next"].get(book_id(book)), has_page)}
 <p><a href="{page.root}">우리 동네 인기 책 보기</a></p></article>'''
     return path, page.html(f"『{book['name']}』 AI는 말했을까, 또래는 빌렸을까",
                            f"{book['name']}({book.get('author') or ''})을 AI가 추천했는지, 지역별 또래가 도서관에서 얼마나 빌렸는지 보여 줍니다.", main)
@@ -289,7 +306,8 @@ def main() -> None:
     pages = [shelf_page(data, index)]
     pages += [place_page(data, age, code, index) for age in data["ages"] for code in age["regions"]]
     pages += [question_page(data, age, q) for age in data["ages"] for q in age["questions"]]
-    pages += [book_page(data, path, item) for path, item in collect_books(data).items()]
+    books = collect_books(data)
+    pages += [book_page(data, path, item, set(books)) for path, item in books.items()]
     for folder in ["book", "question", "not-found", *PLACE.values()]:  # 지난 자료로 만든 화면은 이 스크립트가 만든 폴더만 지운다
         shutil.rmtree(SITE_DIR / folder, ignore_errors=True)
     for path, text in pages:

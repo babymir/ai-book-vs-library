@@ -2,7 +2,7 @@
 
 ## 무엇인지
 
-AI에게 아이 책을 추천받은 부모가 도서관에 가기 전에 여는 웹 화면입니다. GenRank.com이 잰 AI 답과 도서관 정보나루의 대출 기록을 엮어, AI가 권했지만 **찾지 못한 책 16권**은 거르고 우리 지역 또래가 **많이 빌렸는데 AI 답에 없던 책**을 골라 대출 카드에 담습니다.
+아이와 도서관을 오가는 부모가 쓰는 **대출 카드**입니다. GenRank.com이 잰 AI 답과 도서관 정보나루의 대출 기록을 엮어, 우리 지역 또래가 **많이 빌렸는데 AI 답에 없던 책**을 담고, 반납일을 챙기고, 다 읽은 책에 도장을 찍으면 **AI가 말하지 않은 다음 책**으로 이어 줍니다. AI가 권했지만 **찾지 못한 책 16권**은 미리 걸러 둡니다.
 
 - 화면: https://babymir.github.io/ai-book-vs-library/
 - 자세한 설명(책을 잇는 방법, 확인 과정, 한계): [docs/자세한_설명.md](docs/자세한_설명.md)
@@ -31,55 +31,61 @@ bash deploy.sh                      # gh-pages 브랜치로 배포
 
 - 질문 4개(그림책, 한국 창작 그림책, 필독서, 학습만화)의 최근 4주 답을 받습니다. 첫 주 17건, 그다음 주부터 5건입니다.
 - 응답은 `cache/`에 저장해 다시 부르지 않습니다. 화면은 미리 만든 HTML이라 브라우저에서는 API를 부르지 않고 키도 드러나지 않습니다.
-- 엮는 외부 데이터: 도서관 정보나루 Open API의 인기대출도서(`loanItemSrch`, 나이·시도별)와 도서 검색(`srchBooks`)
+- 엮는 외부 데이터(도서관 정보나루 Open API): 나이·시도별 인기대출(`loanItemSrch`), 도서 검색(`srchBooks`), 함께 빌린 책(`usageAnalysisList`)
 
-## 누가, 언제 쓰나
+## 누가, 언제 쓰고 왜 다시 오나
 
-방학에 아이(0~5세, 초등) 책을 고르는 부모가 AI에게 추천 목록을 받은 직후, 도서관에 가기 전에 엽니다. 첫 화면에서 책등을 누르거나 '담기'를 누르면 바로 쓸 수 있고, 자료는 매주 월요일에 바뀝니다.
+방학에 아이(0~5세, 초등) 책을 고르는 부모가 도서관에 가기 전에 엽니다. 첫 화면에서 '담기'를 누르면 바로 쓸 수 있습니다.
 
-1. **찾지 못한 책 서가**: 빈 책등을 누르면 AI가 한 말과 대신 빌릴 그 작가의 진짜 책이 나옵니다.
-2. **AI가 빠뜨린 책 5권**: 고른 지역·나이의 또래가 30일 동안 많이 빌렸는데 4주 AI 답에 없던 책입니다.
-3. **받은 답 확인**: ChatGPT나 Gemini의 답을 붙여 넣으면 책마다 또래 대출 순위와 바른 이름을 알려 줍니다.
-4. **대출 카드**: 담은 책을 글·그림·인쇄로 들고 도서관에 갑니다.
+1. **담기**: AI가 빠뜨린 책 5권, 또는 찾지 못한 책 대신 빌릴 그 작가의 진짜 책을 담습니다. ChatGPT의 답을 붙여 넣어 이름과 또래 대출 순위를 확인할 수도 있습니다.
+2. **오늘 빌렸어요**: 반납일이 14일 뒤로 적히고(고칠 수 있음), 다시 열면 카드에 "반납까지 3일"이 보입니다.
+3. **읽었어요**: 날짜 도장을 찍으면 함께 많이 빌렸고 AI는 말하지 않은 책이 최대 3권 나옵니다. 예: 『미래 헌책방』 → 『무지개 목욕탕』, 『후덜덜 식당』. 담으면 다음 도서관 가는 날로 이어집니다.
+4. 자료는 매주 월요일에 바뀌고, 지난번에 본 뒤 새로 올라온 책을 알려 줍니다.
+
+카드는 이 브라우저에만 저장합니다(`site/card.js`, `collect/next_books.py`).
 
 ## 화면마다 다른 주소·제목·공유 그림
 
-전국과 17개 시도 × 두 나이, 질문 4개, 책마다 따로 열리는 주소가 있고 모두 [sitemap.xml](https://babymir.github.io/ai-book-vs-library/sitemap.xml)에 있습니다. 제목·설명·공유 그림(og:image)은 `collect/frame.py`의 `Page.html`이 화면마다 따로 답니다.
+화면 578개가 따로 열리고 모두 [sitemap.xml](https://babymir.github.io/ai-book-vs-library/sitemap.xml)에 있습니다. `collect/frame.py`의 `Page.html`이 화면마다 답니다.
 
-| 주소 | title | og:image |
+```python
+<title>{escape(title)}</title>
+<meta name="description" content="{escape(description)}">
+<meta property="og:image" content="{SITE_URL}{share_image(self.path, self.meta["built"])}">
+```
+
+| 주소 | 만들어진 title | og:image |
 |---|---|---|
 | [`/seoul/school/`](https://babymir.github.io/ai-book-vs-library/seoul/school/) | AI 추천에 빠진 서울 초등학생 인기 책 | `share/seoul-school.png` |
 | [`/question/must-read/`](https://babymir.github.io/ai-book-vs-library/question/must-read/) | “초등학생 필독서 추천해 줘” AI가 말한 책, 또래는 빌렸을까 | `share/question-must-read.png` |
 | [`/not-found/`](https://babymir.github.io/ai-book-vs-library/not-found/) | AI가 권했지만 찾지 못한 어린이책 16권 | `share/not-found.png` |
-| `/book/책이름-지은이/` | 책마다 다른 제목과 설명 | `share.png` |
+| [`/book/미래헌책방-강효미/`](https://babymir.github.io/ai-book-vs-library/book/%EB%AF%B8%EB%9E%98%ED%97%8C%EC%B1%85%EB%B0%A9-%EA%B0%95%ED%9A%A8%EB%AF%B8/) | 『미래 헌책방』 AI는 말했을까, 또래는 빌렸을까 | `share.png` |
 
 ## GenRank.com으로 가는 링크
 
-데이터가 나오는 곳마다 그 데이터가 나온 GenRank.com 질문 페이지 링크와 측정 주를 함께 적습니다(`collect/frame.py`의 `Page.asked`).
-
-| 화면의 데이터 | 옆에 붙은 링크 |
-|---|---|
-| 찾지 못한 책, AI가 권한 책 | 그 책이 나온 질문. 예: [필독서](https://www.genrank.com/ko-kr/q/books-children-best-general-2), [한국 창작 그림책](https://www.genrank.com/ko-kr/q/books-children-best-general-3) |
-| AI 답에 없던 책 | 그 나이에 물은 질문 두 개. 예: [그림책](https://www.genrank.com/ko-kr/q/books-children-best-general), [학습만화](https://www.genrank.com/ko-kr/q/books-children-best-general-4) |
-| 책별 화면 | 질문 두 개와 [어린이책 분야](https://www.genrank.com/ko-kr/c/content-books-children) |
+책마다 바로 아래에 그 데이터가 나온 GenRank.com 질문 페이지 링크가 있습니다(`Page.asked`). AI가 말한 책은 그 책이 나온 질문으로, AI 답에 없던 책은 그 나이에 물은 두 질문으로 갑니다: [그림책](https://www.genrank.com/ko-kr/q/books-children-best-general), [한국 창작 그림책](https://www.genrank.com/ko-kr/q/books-children-best-general-3), [필독서](https://www.genrank.com/ko-kr/q/books-children-best-general-2), [학습만화](https://www.genrank.com/ko-kr/q/books-children-best-general-4).
 
 ## 화면 디자인
 
-도서관에서 보던 물건에서 색을 가져왔습니다. 그라데이션과 이모지는 쓰지 않습니다. 색·글꼴 기본 값은 [`collect/base.css`](collect/base.css)에 있고 화면마다 첫 HTML의 `<style>`에 들어갑니다. 휴대폰 배치는 [`site/style.css`](site/style.css)의 `@media (max-width: 900px)`에 있습니다.
+도서관 물건에서 색을 가져왔습니다: 종이 `#faf8f3`, 책등 `#24513c`, 대출 카드 `#f5e6bf`, 날짜 도장 `#a8321f`. 그라데이션과 이모지는 없습니다. 휴대폰 배치는 `site/style.css`에 있습니다(발췌).
 
 ```css
-:root { --paper: #faf8f3;  /* 바탕: 종이 */
-        --green: #24513c;  /* 책등 */
-        --buff:  #f5e6bf;  /* 대출 카드 */
-        --red:   #a8321f; } /* 날짜 도장, 'AI 답에 없음', 틀린 이름에만 */
-body  { font-family: "Pretendard Variable"; font-size: 16px; line-height: 1.55; word-break: keep-all; }
-small { font-size: 14px; }  /* 가장 작은 글자 */
-@media (max-width: 900px) { /* 휴대폰: 좌우 여백 20px, 구역 사이 28px, 단추 높이 44px 이상 */ }
+@media (max-width: 900px) {
+  .hero h1 { font-size: 28px; line-height: 1.3; }
+  .picks li { grid-template: "cover text" 1fr "cover add" auto / 104px 1fr; gap: 0 16px; padding: 16px 0; }
+  .picks .add { grid-area: add; min-width: 104px; min-height: 48px; }
+  .js .card { position: fixed; left: 0; right: 0; bottom: 0; }  /* 대출 카드는 화면 아래 띠 */
+}
 ```
 
-- **순서**: 거를 책(서가) → 빌릴 책 5권 → 받은 답 확인 → 견줘 본 결과. 서가에는 책 한 권의 이야기만 펼쳐 빌릴 책 5권이 바로 이어지고, 긴 목록은 접어서 맨 뒤에 둡니다.
-- **휴대폰**: 책 5권은 표지 104px 옆에 제목·대출 순위·담기를 세로로 놓고, 대출 카드는 화면 아래에 붙은 띠가 됩니다. 담으면 띠에 바로 적히고 누르면 펼쳐집니다.
-- **잰 값**(`collect/measure.py`, 화면 4개 × 폭 320~1280px): 옆으로 넘침 0px, 가장 낮은 글자 명암비 6.3:1, 높이 44px보다 작은 단추 없음
+| 390×844 휴대폰에서 잰 위치 | 위에서 | 크기 |
+|---|---|---|
+| 제목(28px 굵게, 3줄) | 80px | 350×109 |
+| 나이·사는 곳 고르기 | 267px | 높이 50 |
+| 찾지 못한 책 서가 | 573px | 책등 48×176 |
+| 대출 카드 띠(늘 보임) | 784px | 390×60 |
+
+폭 320~1280px 모두 옆으로 넘침 0px, 명암비 6.3:1 이상, 본문 16px, 가장 작은 글자 14px, 단추 높이 44px 이상(`collect/measure.py`).
 
 ![휴대폰 화면 세 장](docs/phone.jpg)
 ![컴퓨터 화면](docs/desktop.jpg)
@@ -96,11 +102,8 @@ small { font-size: 14px; }  /* 가장 작은 글자 */
 
 응답이 3초 넘게 늦으면 "응답이 늦어지고 있습니다", 실패하거나 빈 결과면 "불러오지 못했습니다"와 다시 불러오기를 보여 줍니다(`site/app.js`의 `go`). 정보나루 자료가 없는 지역은 알리고 전국 기록을 보여 줍니다.
 
-## 만든 이유
+## 만든 이유, 한계, AI 도구
 
-방학 동안 아이에게 권해 줄 책을 찾다가 만들었습니다. AI에게 물어 받은 목록과 도서관에서 아이들이 실제로 빌리는 책이 얼마나 같은지 궁금했습니다.
-
-## 한계와 AI 도구 사용
-
+- 방학 동안 아이에게 권해 줄 책을 찾다가 만들었습니다.
 - '찾지 못한 책'은 2026년 12월 23일에 세 곳에서 찾지 못했다는 뜻이고, '없는 책'이라고 단정하지 않습니다. 많이 빌린 책이 좋은 책이라는 뜻도 아닙니다. 나머지 한계는 [자세한 설명](docs/자세한_설명.md)에 있습니다.
 - Claude Code(자료 조사, 코드 작성, 문서 초안), Gemini(아이디어 검토)를 썼고, 주제 결정과 최종 판단은 만든 사람이 했습니다.

@@ -3,6 +3,7 @@
 
 const SLOW_MS = 3000;      // 이만큼 늦으면 '늦어지고 있습니다'
 const GIVE_UP_MS = 15000;  // 이만큼 늦으면 실패로 보고 다시 불러오기를 권한다
+const SOON_DAYS = 3;       // 반납일이 이만큼 남으면 빨갛게 알린다
 const OLD_DAYS = 10;       // 자료가 이보다 오래되면 알린다
 const VISIT_KEY = "ai-book-visit";
 const $ = (id) => document.getElementById(id);
@@ -39,13 +40,56 @@ function watchCovers() {
 }
 
 // ---------- 대출 카드 ----------
+let justRead = null;  // 방금 도장을 찍은 책
+let nextBooks = null; // 책 → 다음 책 표(data/next.json). 도장을 찍은 뒤에만 받는다
+
+/** 반납일: 빌리기 전에는 '오늘 빌렸어요'만, 빌린 뒤에는 날짜와 남은 날. */
+function drawDue() {
+  const on = Boolean(card.due);
+  $("cardDue").hidden = !card.items.length;
+  $("dueStart").hidden = on;
+  $("dueDate").hidden = !on;
+  $("dueDone").hidden = !on;
+  $("dueInput").value = card.due;
+  $("dueText").textContent = on ? `${card.dueText()}${card.daysLeft() > 0 ? " 남았습니다." : ""}`
+    : `누르면 반납일을 ${LOAN_DAYS}일 뒤로 적습니다. 도서관에 맞게 고칠 수 있습니다.`;
+  $("cardDue").classList.toggle("soon", on && card.daysLeft() <= SOON_DAYS);
+}
+
+/** 다 읽은 책과 함께 많이 빌린 책 가운데 AI가 말하지 않은 것. 이미 담은 책은 뺀다. */
+async function drawNext() {
+  const box = $("cardNext");
+  const book = justRead || [...card.items].reverse().find((b) => b.read);
+  if (!book) { box.hidden = true; return; }
+  try {
+    if (!nextBooks) {
+      const res = await fetch(`${document.querySelector(".shell").dataset.root}data/next.json`);
+      if (!res.ok) throw new Error(`응답 ${res.status}`);
+      nextBooks = await res.json();
+    }
+  } catch (e) {
+    box.replaceChildren(el("p", {}, "다음 책을 불러오지 못했습니다. 인터넷 연결을 확인하고 화면을 다시 열어 주세요."));
+    box.hidden = false;
+    return;
+  }
+  const found = nextBooks[`${book.name}|${book.author || ""}`];
+  const names = new Set(card.items.map((b) => b.name));
+  const rows = (found ? found.books : []).filter((b) => !names.has(b.name)).map((b) => el("li", {},
+    el("div", {}, el("a", { href: b.url, target: "_blank", rel: "noopener" }, card.title(b)), el("small", {}, b.author)),
+    el("button", { type: "button", class: "add", "aria-pressed": "false", "aria-label": `『${b.name}』 대출 카드에 적기`, "data-book": JSON.stringify(b) }, "담기")));
+  box.replaceChildren(el("h3", {}, `『${book.name}』 다음 책`), ...(rows.length
+    ? [el("small", {}, "함께 많이 빌렸고 AI는 말하지 않은 책입니다."), el("ul", {}, ...rows)]
+    : [el("small", {}, found ? "권해 드린 책을 모두 담았습니다." : "함께 빌린 기록에서 권할 책을 찾지 못했습니다. 화면의 인기 책 5권에서 골라 보세요.")]));
+  box.hidden = false;
+}
+
 function cardRow(book) {
   const name = book.url ? el("a", { href: book.url, target: "_blank", rel: "noopener" }, card.title(book)) : card.title(book);
   const remove = el("button", { type: "button", class: "remove", "aria-label": `『${book.name}』 카드에서 지우기` }, "지우기");
   remove.addEventListener("click", () => { card.toggle(book); drawCard(); });
   const stamp = el("button", { type: "button", class: book.read ? "stamp on" : "stamp", "aria-pressed": String(Boolean(book.read)),
     "aria-label": `『${book.name}』 ${book.read ? "읽은 날 지우기" : "읽었어요"}` }, book.read || "읽었어요");
-  stamp.addEventListener("click", () => { card.stamp(book); drawCard(); });
+  stamp.addEventListener("click", () => { card.stamp(book); justRead = book.read ? book : null; drawCard(); });
   const info = [book.author, book.class_no && `분류 ${book.class_no}`].filter(Boolean).join(" · ");
   return el("tr", {}, el("td", {}, name, el("small", {}, info, " ", remove)), el("td", {}, stamp));
 }
@@ -57,7 +101,7 @@ function drawCard() {
   $("cardRows").replaceChildren(...(n ? card.items.map(cardRow) : Array.from({ length: 4 }, empty)));
   $("cardCount").textContent = n;
   $("cardBarCount").textContent = n;
-  $("cardLast").textContent = n ? `『${card.title(card.items[n - 1])}』` : "담은 책이 여기에 적힙니다";
+  $("cardLast").textContent = n && card.due ? card.dueText() : n ? `『${card.title(card.items[n - 1])}』` : "담은 책이 여기에 적힙니다";
   $("cardHint").hidden = n > 0;
   $("cardActions").hidden = !n;
   $("cardSum").hidden = !read;
@@ -67,6 +111,8 @@ function drawCard() {
     b.setAttribute("aria-pressed", String(on));
     b.textContent = on ? "담음" : "담기";
   });
+  drawDue();
+  drawNext();
 }
 
 /** 휴대폰: 화면 아래 띠를 펼치거나 접는다. 넓은 화면에서는 띠가 보이지 않고 카드가 늘 펼쳐져 있다. */
@@ -195,13 +241,19 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && $("card").classList.contains("is-open")) { openCard(false); $("cardBar").focus(); }
 });
 $("cardBar").addEventListener("click", () => openCard(!$("card").classList.contains("is-open")));
+$("dueStart").addEventListener("click", () => { card.setDue(dateAfter(LOAN_DAYS)); drawCard(); });
+$("dueInput").addEventListener("change", (e) => { if (e.target.value) card.setDue(e.target.value); drawCard(); });
+$("dueDone").addEventListener("click", () => {
+  card.setDue(""); drawCard();
+  $("dueText").textContent = "반납했습니다. 다 읽은 책에 도장을 찍으면 다음 책이 나옵니다.";
+});
 $("cardImage").addEventListener("click", saveImage);
 $("cardPrint").addEventListener("click", () => window.print());
 window.addEventListener("popstate", () => { if ($("place")) go(location.href, false); });
 $("cardSend").addEventListener("click", sendCard);
 $("cardClear").addEventListener("click", () => {
-  if (!confirm("대출 카드를 비울까요? 읽은 날도 함께 지워집니다.")) return;
-  card.clear(); $("cardMsg").textContent = ""; drawCard();
+  if (!confirm("대출 카드를 비울까요? 읽은 날과 반납일도 함께 지워집니다.")) return;
+  card.clear(); justRead = null; $("cardMsg").textContent = ""; drawCard();
 });
 const age = (Date.now() - new Date(document.querySelector(".shell").dataset.built)) / 86400000;
 if (age >= OLD_DAYS) notice("old");

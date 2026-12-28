@@ -97,6 +97,19 @@ a.t:hover { text-decoration: underline; }
 .stamp { min-width: 72px; min-height: 44px; padding: 0 8px; border: 1px dashed #8a7434; border-radius: 6px; background: none; font-size: 14px; color: var(--card-ink); }
 .stamp.on { border: 2px solid var(--red); color: var(--red); font-size: 18px; font-weight: 700; transform: rotate(-7deg); }
 .card-bar { display: none; }
+.due { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--buff-line); }
+.due button { min-height: 44px; padding: 0 16px; border: 1px solid var(--green); border-radius: 6px; background: #fff; color: var(--green); font-weight: 600; }
+.due label { font-size: 14px; font-weight: 600; color: var(--card-ink); }
+.due input { min-height: 44px; margin-left: 4px; padding: 0 8px; border: 1px solid var(--buff-line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.due p { flex-basis: 100%; font-size: 14px; }
+.due.soon p { color: var(--red); font-size: 16px; font-weight: 700; }
+.card-next { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--red); }
+.card-next h3 { font-size: 16px; line-height: 1.4; }
+.card-next ul { margin: 0; padding: 0; list-style: none; }
+.card-next li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--buff-line); }
+.card-next li > div { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; }
+.card-next li a { color: var(--ink); }
+.card-next .add { background: #fff; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .card-sum, .card-msg { margin-top: 12px; font-size: 14px; }
 
@@ -211,7 +224,7 @@ details.fact summary { padding: 20px 0; }
 
 /* 인쇄: 대출 카드만 종이 한 장에 */
 @media print {
-  .bar, .notice, main, .foot, .card-bar, .card-actions, .card-msg, .card-hint, .remove { display: none !important; }
+  .bar, .notice, main, .foot, .card-bar, .card-actions, .card-msg, .card-hint, .card-next, .due button, .remove { display: none !important; }
   .shell { display: block; padding: 0; }
   .shell::before { display: none; }
   .js .card, .card { position: static; max-height: none; overflow: visible; margin: 0; padding: 20px; border: 1px solid var(--buff-line); box-shadow: none; }
