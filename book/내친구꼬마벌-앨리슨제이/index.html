@@ -50,15 +50,19 @@ small { display: block; font-size: 14px; color: var(--ink-2); }
 <p class="basis">12월 6일~12월 27일 주 4번 측정, <a class="src" href="https://www.genrank.com/ko-kr/c/content-books-children" target="_blank" rel="noopener">GenRank.com 어린이책 측정</a></p>
 <h2>또래는 얼마나 빌렸을까</h2><table class="names"><thead><tr><th scope="col">지역과 나이</th><th scope="col">순위</th><th scope="col">대출</th><th scope="col">가장 많이 빌린 권</th></tr></thead><tbody><tr><td><a href="../../chungbuk/baby/">충북 0~5세</a></td><td>16위</td><td>5건</td><td></td></tr></tbody></table>
 <p class="basis">11월 28일~12월 27일 공공도서관 대출, 도서관 정보나루 순위</p>
+<h2>다 읽었다면 다음 책</h2><ul class="rows"><li><div><a class="t" href="https://data4library.kr/bookV?seq=2373895" target="_blank" rel="noopener">꿈꾸는 윌리</a><small>앤서니 브라운</small></div><button type="button" class="add" aria-pressed="false" aria-label="『꿈꾸는 윌리』 대출 카드에 적기" data-book='{&quot;name&quot;: &quot;꿈꾸는 윌리&quot;, &quot;vol&quot;: &quot;&quot;, &quot;author&quot;: &quot;앤서니 브라운&quot;, &quot;class_no&quot;: &quot;843&quot;, &quot;url&quot;: &quot;https://data4library.kr/bookV?seq=2373895&quot;}'>담기</button></li><li><div><a class="t" href="https://data4library.kr/bookV?seq=152739" target="_blank" rel="noopener">친절한 친구들</a><small>후안 이춘</small></div><button type="button" class="add" aria-pressed="false" aria-label="『친절한 친구들』 대출 카드에 적기" data-book='{&quot;name&quot;: &quot;친절한 친구들&quot;, &quot;vol&quot;: &quot;&quot;, &quot;author&quot;: &quot;후안 이춘&quot;, &quot;class_no&quot;: &quot;823.7&quot;, &quot;url&quot;: &quot;https://data4library.kr/bookV?seq=152739&quot;}'>담기</button></li><li><div><a class="t" href="../../book/%EB%AC%B8%EC%96%B4%EB%AA%A9%EC%9A%95%ED%83%95-%EC%B5%9C%EB%AF%BC%EC%A7%80/">문어 목욕탕</a><small>최민지</small></div><button type="button" class="add" aria-pressed="false" aria-label="『문어 목욕탕』 대출 카드에 적기" data-book='{&quot;name&quot;: &quot;문어 목욕탕&quot;, &quot;vol&quot;: &quot;&quot;, &quot;author&quot;: &quot;최민지&quot;, &quot;class_no&quot;: &quot;813.7&quot;, &quot;url&quot;: &quot;https://data4library.kr/bookV?seq=3870049&quot;}'>담기</button></li></ul>
+<p class="basis">정보나루에서 이 책과 함께 많이 빌린 책 가운데, 또래가 많이 빌린 200권에 들고 AI 답 48개에는 없던 책입니다. GenRank.com 질문 <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general" target="_blank" rel="noopener">그림책</a>, <a class="src" href="https://www.genrank.com/ko-kr/q/books-children-best-general-3" target="_blank" rel="noopener">한국 창작 그림책</a></p>
 <p><a href="../../">우리 동네 인기 책 보기</a></p></article>
 </main>
 <aside class="card" id="card" aria-label="대출 카드">
 <button type="button" class="card-bar" id="cardBar" aria-expanded="false" aria-controls="cardBody"><span>대출 카드 <b id="cardBarCount">0</b></span><span class="last" id="cardLast"></span><span class="open" id="cardOpen">펼치기</span></button>
 <div class="card-body" id="cardBody">
 <h2>대출 카드</h2>
-<p class="card-hint" id="cardHint">마음에 드는 책의 ‘담기’를 누르면 여기에 적힙니다. 다 읽으면 도장을 찍어 주세요.</p>
+<p class="card-hint" id="cardHint">마음에 드는 책의 ‘담기’를 누르면 여기에 적힙니다. 빌린 날에는 반납일을 적어 두고, 다 읽은 책에 도장을 찍으면 AI가 말하지 않은 다음 책이 나옵니다.</p>
+<div class="due" id="cardDue" hidden><button type="button" id="dueStart">오늘 빌렸어요</button><label id="dueDate">반납일 <input type="date" id="dueInput"></label><button type="button" id="dueDone">반납했어요</button><p id="dueText" role="status"></p></div>
 <table><thead><tr><th scope="col">책 이름과 분류 번호</th><th scope="col">읽은 날</th></tr></thead><tbody id="cardRows"><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr></tbody></table>
 <p class="card-sum" id="cardSum" hidden></p>
+<div class="card-next" id="cardNext" hidden></div>
 <div class="card-actions" id="cardActions" hidden><button type="button" id="cardSend" class="primary">가족에게 보내기</button><button type="button" id="cardImage">그림으로 저장</button><button type="button" id="cardPrint">인쇄</button><button type="button" id="cardClear">비우기</button></div>
 <p class="card-msg" id="cardMsg" role="status"></p>
 <noscript><p class="card-msg">대출 카드는 자바스크립트를 켜야 쓸 수 있습니다. 책 목록은 그대로 볼 수 있습니다.</p></noscript>

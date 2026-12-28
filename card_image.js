@@ -51,5 +51,6 @@ function cardImage(list) {
     if (book.read) write(book.read, (dateX + width - pad) / 2, y + 80, 42, IMAGE.red, 800, "center");
   });
   write("출처: GenRank.com, 도서관 정보나루", pad, bottom + 66, 26, IMAGE.ink2, 400);
+  if (list.due) write(`반납일 ${list.dueDay()}`, width - pad, bottom + 66, 32, IMAGE.red, 700, "right");
   return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error("그림 변환 실패"))), "image/png"));
 }

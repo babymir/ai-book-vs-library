@@ -50,15 +50,18 @@ small { display: block; font-size: 14px; color: var(--ink-2); }
 <p class="basis">12월 6일~12월 27일 주 4번 측정, <a class="src" href="https://www.genrank.com/ko-kr/c/content-books-children" target="_blank" rel="noopener">GenRank.com 어린이책 측정</a></p>
 <h2>또래는 얼마나 빌렸을까</h2><table class="names"><thead><tr><th scope="col">지역과 나이</th><th scope="col">순위</th><th scope="col">대출</th><th scope="col">가장 많이 빌린 권</th></tr></thead><tbody><tr><td><a href="../../daejeon/school/">대전 초등학생</a></td><td>57위</td><td>11건</td><td>14권</td></tr><tr><td><a href="../../gyeonggi/school/">경기 초등학생</a></td><td>164위</td><td>81건</td><td>1권</td></tr></tbody></table>
 <p class="basis">11월 28일~12월 27일 공공도서관 대출, 도서관 정보나루 순위</p>
+
 <p><a href="../../">우리 동네 인기 책 보기</a></p></article>
 </main>
 <aside class="card" id="card" aria-label="대출 카드">
 <button type="button" class="card-bar" id="cardBar" aria-expanded="false" aria-controls="cardBody"><span>대출 카드 <b id="cardBarCount">0</b></span><span class="last" id="cardLast"></span><span class="open" id="cardOpen">펼치기</span></button>
 <div class="card-body" id="cardBody">
 <h2>대출 카드</h2>
-<p class="card-hint" id="cardHint">마음에 드는 책의 ‘담기’를 누르면 여기에 적힙니다. 다 읽으면 도장을 찍어 주세요.</p>
+<p class="card-hint" id="cardHint">마음에 드는 책의 ‘담기’를 누르면 여기에 적힙니다. 빌린 날에는 반납일을 적어 두고, 다 읽은 책에 도장을 찍으면 AI가 말하지 않은 다음 책이 나옵니다.</p>
+<div class="due" id="cardDue" hidden><button type="button" id="dueStart">오늘 빌렸어요</button><label id="dueDate">반납일 <input type="date" id="dueInput"></label><button type="button" id="dueDone">반납했어요</button><p id="dueText" role="status"></p></div>
 <table><thead><tr><th scope="col">책 이름과 분류 번호</th><th scope="col">읽은 날</th></tr></thead><tbody id="cardRows"><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr><tr class="empty"><td></td><td></td></tr></tbody></table>
 <p class="card-sum" id="cardSum" hidden></p>
+<div class="card-next" id="cardNext" hidden></div>
 <div class="card-actions" id="cardActions" hidden><button type="button" id="cardSend" class="primary">가족에게 보내기</button><button type="button" id="cardImage">그림으로 저장</button><button type="button" id="cardPrint">인쇄</button><button type="button" id="cardClear">비우기</button></div>
 <p class="card-msg" id="cardMsg" role="status"></p>
 <noscript><p class="card-msg">대출 카드는 자바스크립트를 켜야 쓸 수 있습니다. 책 목록은 그대로 볼 수 있습니다.</p></noscript>
